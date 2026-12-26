@@ -1,0 +1,35 @@
+# desk-assistant setup writes this file for you. By hand: copy it to %LOCALAPPDATA%\desk-assistant\config.toml.
+# Keys go in a file called .env next to it, never here. Every setting: docs/configuration.md
+
+[assistant]
+name = "Jarvis"
+home = ""                      # your city, for "what's the weather"
+units = "metric"               # metric | imperial
+
+# Tried in order: the next one takes over when one is down or rate limited.
+[[providers]]
+name = "ollama"
+base_url = "http://localhost:11434/v1"
+model = "qwen3:8b"             # any model that supports tool calling
+timeout = 120                  # a local model may need time to load
+
+[[providers]]
+name = "groq"
+base_url = "https://api.groq.com/openai/v1"
+model = "openai/gpt-oss-120b"
+api_key_env = "GROQ_API_KEY"   # the name of the variable in .env
+
+[voice]
+enabled = true
+wake_word = true
+tts = "auto"                   # auto | kokoro | windows | openai
+
+[tools]
+always_ask = []                # for example ["open_app"]
+search = "duckduckgo"          # duckduckgo | tavily | searxng
+
+# Any MCP server. Its tools ask before every use unless you list them in auto_approve.
+# [mcp.files]
+# command = "npx"
+# args = ["-y", "@modelcontextprotocol/server-filesystem", "C:/Users/you/Documents"]
+# auto_approve = ["list_directory"]

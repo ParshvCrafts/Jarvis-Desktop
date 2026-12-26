@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "desk-assistant"
+version = "0.1.0"
+description = "A voice assistant that lives on your Windows desktop: say its name, it listens, answers out loud and does things on your computer, with any OpenAI-compatible model."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Parshv Patel" }]
+requires-python = ">=3.11"
+classifiers = [
+  "Operating System :: Microsoft :: Windows",
+  "Programming Language :: Python :: 3",
+  "Topic :: Multimedia :: Sound/Audio :: Speech",
+]
+dependencies = [
+  "httpx>=0.27",
+  "numpy>=2",
+  "PySide6-Essentials>=6.7",
+  "pynput>=1.7",
+  "psutil>=5.9",
+  "ddgs>=9",
+  "tzdata>=2024.1; sys_platform == 'win32'",     # Windows has no time zone database of its own
+  "playwright>=1.59",                       # drives the Chrome or Edge you already have; downloads no browser
+  "uiautomation>=2.0; sys_platform == 'win32'",
+  "winrt-Windows.Media.Control>=3; sys_platform == 'win32'",
+  "winrt-Windows.Foundation>=3; sys_platform == 'win32'",
+  "winrt-Windows.Foundation.Collections>=3; sys_platform == 'win32'",
+  "winrt-Windows.Storage.Streams>=3; sys_platform == 'win32'",
+]
+
+[project.optional-dependencies]
+voice = [
+  "sounddevice>=0.5",
+  "openwakeword>=0.6",
+  "faster-whisper>=1.2",
+  "kokoro-onnx>=0.4",
+  "winrt-Windows.Media.SpeechSynthesis>=3; sys_platform == 'win32'",
+]
+# NVIDIA GPU. cuDNN is pinned: 9.27 fails Kokoro's convolutions. See docs/install.md for the onnxruntime swap.
+gpu = [
+  "nvidia-ml-py>=12",
+  "nvidia-cublas-cu12",
+  "nvidia-cudnn-cu12==9.10.2.21",
+  "nvidia-cuda-runtime-cu12",
+  "nvidia-cufft-cu12",
+  "nvidia-curand-cu12",
+  "nvidia-cuda-nvrtc-cu12",
+]
+mcp = ["mcp>=2"]
+dev = ["pytest>=8", "pytest-timeout>=2", "pytest-xdist>=3", "ruff>=0.8"]
+
+[project.scripts]
+desk-assistant = "desk_assistant.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/desk_assistant"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 125
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]
+ignore = ["E702"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/desk_assistant/skills/fastpath.py" = ["E501"]      # one pattern per line reads better than wrapped ones
+"tests/*" = ["E501"]

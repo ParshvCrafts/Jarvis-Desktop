@@ -1,0 +1,40 @@
+# Security model
+
+An assistant that reads web pages and can act on your computer has one central problem: text written by a stranger ends up in
+front of the model, and models can be talked into things. So nothing here relies on the model behaving. The rules are in code,
+in [`core/gate.py`](../src/desk_assistant/core/gate.py) and [`skills/browse.py`](../src/desk_assistant/skills/browse.py).
+
+## What is enforced
+
+| Rule | Why |
+|---|---|
+| Arguments must match the tool's schema; unknown arguments are refused | a smuggled extra argument changes the target |
+| Tools that send or cannot be undone wait for your approval of the exact arguments | the model cannot approve itself |
+| After your screen, clipboard, open windows or an MCP result entered the conversation, tools that reach an address the model picks (`open_url`, `browse`, every MCP tool) ask first, until you start a new conversation | a page cannot make it carry your data out in a link |
+| A card shows hidden and direction-changing characters as codes; what is too long to show cannot be approved | the card cannot read differently from what runs |
+| A card longer than 300 characters cannot be approved by voice | you only heard part of it |
+| No answer in time, a new message or Stop means no | silence is not consent |
+| Browsing never submits forms, types outside search boxes, signs in or opens private network addresses | it runs in a fresh session without your cookies, and a form post is also blocked at the network |
+| Terminals and installers cannot be opened | opening a shell is not a harmless "open app" |
+| Password managers are not read; likely keys and passwords are masked | the screen often holds more than you meant |
+| Text from tools is fenced and marked as data; the fence cannot be closed from inside | helps the model; not relied on |
+
+Every call, refused ones too, is a line in `audit.jsonl`.
+
+## What it does not protect against
+
+- **Your model provider sees the conversation**, including screen text you asked about. Use a local model if that matters.
+- **Search words leave without asking.** `web_search` and `play_youtube` send the query to the search engine or YouTube, even
+  after private text was read. The page's author cannot see those queries, but the search provider can. Add them to `always_ask`
+  if that is too much.
+- **Wrong answers.** A page can mislead the model about facts.
+- **MCP servers you install** are programs running with your rights. The gate controls when the model calls them, not what they
+  do.
+- **Masking is pattern matching.** It catches common key shapes, not every secret.
+- **DNS rebinding** while browsing: hosts are checked once per task, and Chrome resolves them again itself.
+- **Someone at your unlocked computer**, or in the room, can talk to it.
+- The audit file and logs are plain text in your user folder.
+
+## Reporting a problem
+
+Please use GitHub's private reporting (Security > Report a vulnerability) rather than a public issue.
