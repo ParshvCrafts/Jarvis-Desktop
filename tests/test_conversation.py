@@ -7,9 +7,9 @@ import pytest
 pytest.importorskip("PySide6")
 from PySide6.QtWidgets import QApplication
 
-from desk_assistant.core.gate import Card
-from desk_assistant.ui.conversation import Conversation, card_reply
-from desk_assistant.ui.panel import Panel
+from jarvis.core.gate import Card
+from jarvis.ui.conversation import Conversation, card_reply
+from jarvis.ui.panel import Panel
 
 app = QApplication.instance() or QApplication([])
 

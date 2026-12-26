@@ -3,9 +3,9 @@ from types import SimpleNamespace
 
 import pytest
 
-from desk_assistant.core.gate import Gate
-from desk_assistant.core.schema import SchemaError, validate
-from desk_assistant.skills import registry
+from jarvis.core.gate import Gate
+from jarvis.core.schema import SchemaError, validate
+from jarvis.skills import registry
 
 
 class Any:

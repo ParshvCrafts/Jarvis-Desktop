@@ -7,8 +7,8 @@ import urllib.parse
 
 import pytest
 
-from desk_assistant.skills import browse
-from desk_assistant.skills.browser import BrowserThread
+from jarvis.skills import browse
+from jarvis.skills.browser import BrowserThread
 
 INPUT = {"tag": "input", "type": "text", "role": "", "hints": "q Search", "autocomplete": "", "editable": False,
          "form": "get"}

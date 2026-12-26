@@ -10,8 +10,8 @@ from PySide6.QtCore import Qt
 from PySide6.QtTest import QTest
 from PySide6.QtWidgets import QApplication
 
-from desk_assistant.ui import theme as th
-from desk_assistant.ui.panel import Card, Panel, Reply
+from jarvis.ui import theme as th
+from jarvis.ui.panel import Card, Panel, Reply
 
 app = QApplication.instance() or QApplication([])
 
@@ -134,6 +134,6 @@ def test_signal_line_is_flat_at_rest_and_follows_the_sound():
 
 
 def test_loudness_maps_a_quiet_room_to_zero_and_speech_to_the_top():
-    from desk_assistant.voice.audio import loudness
+    from jarvis.voice.audio import loudness
     assert loudness(0.0) == 0.0 and loudness(10 ** (-60 / 20)) == 0.0
     assert 0.4 < loudness(10 ** (-34 / 20)) < 0.6 and loudness(0.5) == 1.0

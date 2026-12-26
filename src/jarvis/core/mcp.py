@@ -68,7 +68,7 @@ class McpHub:
                 self.status[server.name] = f"{len(listed)} tools"
                 log.info("mcp %s: %d tools", server.name, len(listed))
                 await self.stop_event.wait()
-        except Exception as e:  # noqa: BLE001  one server's problem, said in the log and in `desk-assistant doctor`
+        except Exception as e:  # noqa: BLE001  one server's problem, said in the log and in `jarvis doctor`
             self.status[server.name] = f"failed: {type(e).__name__}: {e}"[:200]
             log.warning("mcp %s failed", server.name, exc_info=True)
 

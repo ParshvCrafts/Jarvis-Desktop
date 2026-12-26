@@ -4,8 +4,8 @@ import sys
 
 import numpy as np
 
-from desk_assistant import autostart, config, setup
-from desk_assistant.voice.audio import from_wav, to_wav
+from jarvis import autostart, config, setup
+from jarvis.voice.audio import from_wav, to_wav
 
 
 def test_save_key_replaces_only_its_own_line(tmp_path):
@@ -31,7 +31,7 @@ def test_the_written_settings_load_back(tmp_path):
 
 def test_the_whole_wizard_against_a_working_provider(tmp_path, monkeypatch, model):
     from conftest import tool_call
-    monkeypatch.setenv("DESK_HOME", str(tmp_path))
+    monkeypatch.setenv("JARVIS_HOME", str(tmp_path))
     monkeypatch.setattr(setup, "models_at", lambda url, key: ["m1"])
     model.script = [[tool_call("get_time", "{}")]]
     monkeypatch.setattr(sys, "stdin", io.StringIO("\n".join(
@@ -43,7 +43,7 @@ def test_the_whole_wizard_against_a_working_provider(tmp_path, monkeypatch, mode
 
 
 def test_autostart_runs_the_supervisor_without_a_console():
-    assert autostart.command().endswith('" -m desk_assistant supervise') and autostart.command().startswith('"')
+    assert autostart.command().endswith('" -m jarvis supervise') and autostart.command().startswith('"')
 
 
 def test_wav_round_trip():

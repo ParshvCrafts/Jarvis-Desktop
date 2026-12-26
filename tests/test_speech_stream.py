@@ -2,8 +2,8 @@ import threading
 
 import numpy as np
 
-from desk_assistant.voice import audio as vaudio
-from desk_assistant.voice import tts as vtts
+from jarvis.voice import audio as vaudio
+from jarvis.voice import tts as vtts
 
 
 class FakeSd:

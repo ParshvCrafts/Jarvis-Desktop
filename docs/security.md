@@ -2,7 +2,7 @@
 
 An assistant that reads web pages and can act on your computer has one central problem: text written by a stranger ends up in
 front of the model, and models can be talked into things. So nothing here relies on the model behaving. The rules are in code,
-in [`core/gate.py`](../src/desk_assistant/core/gate.py) and [`skills/browse.py`](../src/desk_assistant/skills/browse.py).
+in [`core/gate.py`](../src/jarvis/core/gate.py) and [`skills/browse.py`](../src/jarvis/skills/browse.py).
 
 ## What is enforced
 

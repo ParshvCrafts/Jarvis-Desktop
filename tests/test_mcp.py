@@ -2,9 +2,9 @@ import sys
 import threading
 import time
 
-from desk_assistant.config import McpServer
-from desk_assistant.core.gate import Gate
-from desk_assistant.core.mcp import McpHub
+from jarvis.config import McpServer
+from jarvis.core.gate import Gate
+from jarvis.core.mcp import McpHub
 
 SERVER = '''
 from mcp.server import MCPServer

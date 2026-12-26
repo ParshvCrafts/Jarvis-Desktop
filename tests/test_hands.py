@@ -1,7 +1,7 @@
 import json
 import os
 
-from desk_assistant.skills import hands
+from jarvis.skills import hands
 
 APPS = {"Google Chrome": "shell:AppsFolder\\Chrome", "Visual Studio Code": "shell:AppsFolder\\Microsoft.VisualStudioCode",
         "Zoom Workplace": "shell:AppsFolder\\zoom", "Notepad": "shell:AppsFolder\\Notepad!App", "Word": "w",

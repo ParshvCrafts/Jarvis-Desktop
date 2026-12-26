@@ -4,10 +4,10 @@ from pathlib import Path
 
 import pytest
 
-from desk_assistant.config import Config
-from desk_assistant.skills import fastpath, timers
-from desk_assistant.voice import session as vsession
-from desk_assistant.win import system
+from jarvis.config import Config
+from jarvis.skills import fastpath, timers
+from jarvis.voice import session as vsession
+from jarvis.win import system
 
 
 @pytest.mark.parametrize("text,secs", [

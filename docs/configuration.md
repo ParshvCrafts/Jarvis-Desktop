@@ -1,7 +1,7 @@
 # Settings
 
-`%LOCALAPPDATA%\desk-assistant\config.toml` (the tray menu opens the folder). Start from
-[config.example.toml](../config.example.toml) or run `desk-assistant setup`. Restart the app after a change. A setting that does
+`%LOCALAPPDATA%\jarvis\config.toml` (the tray menu opens the folder). Start from
+[config.example.toml](../config.example.toml) or run `jarvis setup`. Restart the app after a change. A setting that does
 not exist or has the wrong type stops the start with a message naming it.
 
 Keys never go in this file. Put them in `.env` next to it and write the variable's name in `api_key_env`.

@@ -12,8 +12,8 @@ from PySide6.QtCore import QRectF
 from PySide6.QtGui import QColor, QPainter, QPixmap
 from PySide6.QtWidgets import QApplication
 
-from desk_assistant.ui import theme as th
-from desk_assistant.ui.panel import Panel
+from jarvis.ui import theme as th
+from jarvis.ui.panel import Panel
 
 OUT = Path(__file__).resolve().parents[1] / "docs" / "assets"
 GROUND, GAP = QColor("#7d8894"), 28

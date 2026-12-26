@@ -1,7 +1,7 @@
 # Adding a tool
 
 Write a function that takes the arguments and returns a dict or a string. Describe it in the list in
-[`skills/registry.py`](../src/desk_assistant/skills/registry.py). That is all: the model sees it at the next start, and the gate
+[`skills/registry.py`](../src/jarvis/skills/registry.py). That is all: the model sees it at the next start, and the gate
 checks the arguments, asks when needed and writes the audit line.
 
 ```python

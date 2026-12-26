@@ -4,8 +4,8 @@ import time
 import pytest
 from conftest import tool_call
 
-from desk_assistant.config import Config, Provider
-from desk_assistant.core.llm import Cancelled, Client, LLMError, ThinkFilter, data_block, merge_call
+from jarvis.config import Config, Provider
+from jarvis.core.llm import Cancelled, Client, LLMError, ThinkFilter, data_block, merge_call
 
 MSG = [{"role": "user", "content": "hi"}]
 

@@ -99,7 +99,7 @@ def make(cfg: Config, folder: Path):
     if v.tts == "windows":
         return WindowsVoice(v.voice, v.speed)
     if v.tts == "auto" and not models.kokoro_ready(folder):
-        log.info("Kokoro is not downloaded (desk-assistant setup): using the Windows voice")
+        log.info("Kokoro is not downloaded (jarvis setup): using the Windows voice")
         return WindowsVoice("", v.speed)
     try:
         engine = Kokoro(folder, v.voice, v.speed)

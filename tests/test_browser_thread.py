@@ -4,7 +4,7 @@ import time
 
 import pytest
 
-from desk_assistant.skills.browser import BrowserThread, Cancelled, NeedsUser, TakeOver
+from jarvis.skills.browser import BrowserThread, Cancelled, NeedsUser, TakeOver
 
 
 def boom(e):

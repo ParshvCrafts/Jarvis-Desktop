@@ -1,7 +1,7 @@
-from desk_assistant.config import Config, Prefs
-from desk_assistant.voice import session as vsession
-from desk_assistant.voice.audio import CHIMES, Endpointer
-from desk_assistant.voice.text import clean_transcript, sentences, speakable
+from jarvis.config import Config, Prefs
+from jarvis.voice import session as vsession
+from jarvis.voice.audio import CHIMES, Endpointer
+from jarvis.voice.text import clean_transcript, sentences, speakable
 
 
 def run(ep, probs):

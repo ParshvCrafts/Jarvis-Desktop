@@ -6,14 +6,14 @@ from pathlib import Path
 
 import numpy as np
 
-from desk_assistant.config import Config
-from desk_assistant.voice import audio as vaudio
-from desk_assistant.voice import ears as vears
-from desk_assistant.voice import models as vmodels
-from desk_assistant.voice import session as vsession
-from desk_assistant.voice import stt as vstt
-from desk_assistant.voice import text as vtext
-from desk_assistant.voice import tts as vtts
+from jarvis.config import Config
+from jarvis.voice import audio as vaudio
+from jarvis.voice import ears as vears
+from jarvis.voice import models as vmodels
+from jarvis.voice import session as vsession
+from jarvis.voice import stt as vstt
+from jarvis.voice import text as vtext
+from jarvis.voice import tts as vtts
 
 
 class FakeWake:
@@ -302,7 +302,7 @@ def test_the_wake_word_imports_without_scikit_learn():
 
     import pytest
     pytest.importorskip("openwakeword")
-    code = ("import sys; from desk_assistant.voice.ears import import_wake_word; import_wake_word(); "
+    code = ("import sys; from jarvis.voice.ears import import_wake_word; import_wake_word(); "
             "print('sklearn' in sys.modules)")
     out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=120)
     assert out.returncode == 0, out.stderr[-500:]

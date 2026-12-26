@@ -3,7 +3,7 @@ import threading
 
 import pytest
 
-from desk_assistant.core.gate import Gate, Tool, plain
+from jarvis.core.gate import Gate, Tool, plain
 
 P = {"type": "object", "properties": {"x": {"type": "string"}}, "required": ["x"]}
 

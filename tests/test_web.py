@@ -4,8 +4,8 @@ import datetime as dt
 import httpx
 import pytest
 
-from desk_assistant.config import Assistant, Config, ToolsCfg
-from desk_assistant.skills.web import LookupFailed, Web
+from jarvis.config import Assistant, Config, ToolsCfg
+from jarvis.skills.web import LookupFailed, Web
 
 PLACES = {"results": [
     {"name": "Austin", "admin1": "Minnesota", "country": "United States", "latitude": 43.7, "longitude": -93.0,

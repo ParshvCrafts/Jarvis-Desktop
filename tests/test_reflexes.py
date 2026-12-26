@@ -3,7 +3,7 @@ import datetime as dt
 
 import pytest
 
-from desk_assistant.skills import fastpath, reflexes, timers
+from jarvis.skills import fastpath, reflexes, timers
 
 
 class Arms:

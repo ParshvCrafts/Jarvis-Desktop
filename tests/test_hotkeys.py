@@ -1,6 +1,6 @@
 import pytest
 
-from desk_assistant.win.hotkeys import ALT, CTRL, Hotkeys, parse, vk_of
+from jarvis.win.hotkeys import ALT, CTRL, Hotkeys, parse, vk_of
 
 
 def test_ctrl_alt_j_by_key_code_fires_once_per_press():

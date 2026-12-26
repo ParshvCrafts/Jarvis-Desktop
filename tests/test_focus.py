@@ -1,7 +1,7 @@
 """Focus sessions."""
 import pytest
 
-from desk_assistant.skills import fastpath, focus, timers
+from jarvis.skills import fastpath, focus, timers
 
 
 @pytest.mark.parametrize("text,want", [

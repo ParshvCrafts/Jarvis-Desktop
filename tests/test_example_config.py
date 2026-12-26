@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from desk_assistant import config
+from jarvis import config
 
 ROOT = Path(__file__).resolve().parents[1]
 

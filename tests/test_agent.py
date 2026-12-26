@@ -3,10 +3,10 @@ import threading
 import pytest
 from conftest import tool_call
 
-from desk_assistant.config import Assistant, Config, Provider
-from desk_assistant.core.agent import MAX_STEPS, Agent
-from desk_assistant.core.gate import Gate, Tool
-from desk_assistant.core.llm import Client, LLMError
+from jarvis.config import Assistant, Config, Provider
+from jarvis.core.agent import MAX_STEPS, Agent
+from jarvis.core.gate import Gate, Tool
+from jarvis.core.llm import Client, LLMError
 
 P = {"type": "object", "properties": {"x": {"type": "string"}}}
 

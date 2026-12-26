@@ -17,7 +17,7 @@ def windowless() -> str:
 
 
 def command() -> str:
-    return f'"{windowless()}" -m desk_assistant supervise'
+    return f'"{windowless()}" -m jarvis supervise'
 
 
 def enabled() -> bool:

@@ -1,4 +1,4 @@
-# Jarvis Desktop
+# Jarvis
 
 [![CI](https://github.com/ParshvCrafts/Jarvis-Desktop/actions/workflows/ci.yml/badge.svg)](https://github.com/ParshvCrafts/Jarvis-Desktop/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -34,12 +34,12 @@ git clone https://github.com/ParshvCrafts/Jarvis-Desktop
 cd Jarvis-Desktop
 py -m venv .venv
 .venv\Scripts\python -m pip install -e ".[voice,mcp]"
-.venv\Scripts\desk-assistant setup
-.venv\Scripts\desk-assistant
+.venv\Scripts\jarvis setup
+.venv\Scripts\jarvis
 ```
 
 `setup` asks which model to use, tests it with one real request, and offers the natural voice (about 340 MB).
-`desk-assistant doctor` checks every part for real (it calls the model, runs a search, opens a hidden browser, speaks a
+`jarvis doctor` checks every part for real (it calls the model, runs a search, opens a hidden browser, speaks a
 sentence and transcribes it) and says what to fix.
 
 An NVIDIA GPU is optional; see [docs/install.md](docs/install.md). Without a microphone, leave out `voice` and type.
@@ -64,7 +64,7 @@ flowchart LR
 
 Four decisions shape it. [docs/architecture.md](docs/architecture.md) has the rest.
 
-**The model proposes, code decides.** Every tool call goes through [one gate](src/desk_assistant/core/gate.py). It checks
+**The model proposes, code decides.** Every tool call goes through [one gate](src/jarvis/core/gate.py). It checks
 the arguments against the tool's schema, applies daily limits, and shows you the exact arguments when the action sends
 something or cannot be undone. Once text from your screen or clipboard is in the conversation, any tool that could carry
 it to an address the model picks also has to ask. A web page can tell the model to leak what it read; it cannot press
@@ -85,8 +85,8 @@ that would repeat or contradict what you already heard.
 Settings live in one commented file, [config.example.toml](config.example.toml): models, voice, speech engines, hotkeys,
 which tools ask. A misspelt setting is an error that names the key, never silently ignored.
 
-Adding a tool is one function and one entry in a list: [docs/adding-a-tool.md](docs/adding-a-tool.md). Renaming the whole
-app is one file, [brand.py](src/desk_assistant/brand.py).
+Adding a tool is one function and one entry in a list: [docs/adding-a-tool.md](docs/adding-a-tool.md). To call it
+something else, change its name and wake word in the settings ([docs/configuration.md](docs/configuration.md)).
 
 ## Status
 
@@ -106,7 +106,7 @@ and media control use Windows interfaces. Reports are welcome.
 ## Project layout
 
 ```
-src/desk_assistant/
+src/jarvis/
   core/     model client, agent loop, gate, MCP
   voice/    microphone, wake word, speech recognition, speech
   skills/   what it can do: apps, browser, screen, timers, web

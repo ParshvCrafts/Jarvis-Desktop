@@ -1,4 +1,4 @@
-"""The command line: desk-assistant [start | setup | doctor | run | supervise | autostart on|off]"""
+"""The command line: jarvis [start | setup | doctor | run | supervise | autostart on|off]"""
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,7 @@ def start() -> int:
         print(e, file=sys.stderr)
         return 1
     flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-    subprocess.Popen([autostart.windowless(), "-m", "desk_assistant", "supervise"], creationflags=flags, close_fds=True,
+    subprocess.Popen([autostart.windowless(), "-m", "jarvis", "supervise"], creationflags=flags, close_fds=True,
                      stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     print(f"{brand.APP} is starting. Look for its icon in the taskbar's tray.")
     return 0

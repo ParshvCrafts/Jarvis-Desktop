@@ -5,9 +5,9 @@ from pathlib import Path
 
 import numpy as np
 
-from desk_assistant.config import Config
-from desk_assistant.voice import session as vsession
-from desk_assistant.win import governor
+from jarvis.config import Config
+from jarvis.voice import session as vsession
+from jarvis.win import governor
 
 
 class Clock:

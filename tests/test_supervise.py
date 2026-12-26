@@ -1,4 +1,4 @@
-from desk_assistant.win import supervise
+from jarvis.win import supervise
 
 CRASH = 0xC0000409                                              # fail-fast: faulthandler never sees it
 

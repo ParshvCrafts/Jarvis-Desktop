@@ -11,8 +11,8 @@ The [quick start](../README.md#quick-start) is enough for most computers. This p
 | `.[mcp]` | tools from MCP servers |
 | `.[gpu]` | NVIDIA libraries for the voice models |
 
-Settings, models, logs and the audit file live in `%LOCALAPPDATA%\desk-assistant`. Set `DESK_HOME` to use another folder.
-To uninstall, run `desk-assistant autostart off`, then delete that folder and the virtual environment.
+Settings, models, logs and the audit file live in `%LOCALAPPDATA%\jarvis`. Set `JARVIS_HOME` to use another folder.
+To uninstall, run `jarvis autostart off`, then delete that folder and the virtual environment.
 
 ## NVIDIA GPU
 
@@ -33,7 +33,7 @@ when there is room.
 
 ## When something does not work
 
-Run `desk-assistant doctor` first. It names the part and the fix.
+Run `jarvis doctor` first. It names the part and the fix.
 
 | You see | Usual cause |
 |---|---|

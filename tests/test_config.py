@@ -2,7 +2,7 @@ import tomllib
 
 import pytest
 
-from desk_assistant.config import ConfigError, load, parse, read_env
+from jarvis.config import ConfigError, load, parse, read_env
 
 ONE = '[[providers]]\nname="a"\nbase_url="http://x/v1"\nmodel="m"\n'
 
@@ -17,7 +17,7 @@ def test_defaults_work_with_only_a_provider(tmp_path):
 
 
 @pytest.mark.parametrize("text,said", [
-    ("", "desk-assistant setup"),
+    ("", "jarvis setup"),
     (ONE + "[voice]\nwake_wrod=true\n", "wake_wrod"),
     (ONE + "[voice]\nspeed='fast'\n", "speed"),
     (ONE + "[voice]\ntts='siri'\n", "one of auto"),

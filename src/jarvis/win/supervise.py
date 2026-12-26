@@ -70,7 +70,7 @@ def main() -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s",
                         handlers=[RotatingFileHandler(log_path(), maxBytes=200_000, backupCount=1)])
     log.info("supervisor started")
-    code = supervise(lambda: subprocess.call([sys.executable, "-m", "desk_assistant", "run"]))
+    code = supervise(lambda: subprocess.call([sys.executable, "-m", "jarvis", "run"]))
     logging.shutdown()
     return code
 

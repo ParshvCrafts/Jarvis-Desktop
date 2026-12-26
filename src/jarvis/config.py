@@ -165,7 +165,7 @@ def parse(raw: dict, home: Path, env: dict | None = None) -> Config:
         raise ConfigError("providers must be written as [[providers]] (double brackets)")
     providers = tuple(_build(Provider, p, "providers") for p in rows)
     if not providers:
-        raise ConfigError("no model provider is set up. Run: desk-assistant setup")
+        raise ConfigError("no model provider is set up. Run: jarvis setup")
     for p in providers:
         if not p.base_url.startswith(("http://", "https://")):
             raise ConfigError(f"[providers] {p.name}: base_url must start with http:// or https://")
@@ -189,7 +189,7 @@ def load(home: Path | None = None) -> Config:
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
-        raise ConfigError(f"no settings yet at {path}. Run: desk-assistant setup") from None
+        raise ConfigError(f"no settings yet at {path}. Run: jarvis setup") from None
     except tomllib.TOMLDecodeError as e:
         raise ConfigError(f"{path} is not valid TOML: {e}") from None
     return parse(raw, home, {**read_env(home / ".env"), **os.environ})

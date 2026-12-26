@@ -1,7 +1,7 @@
 """Screen text: a fake UI Automation tree, no real windows."""
 import threading
 
-from desk_assistant.skills import screen
+from jarvis.skills import screen
 
 
 class Range:

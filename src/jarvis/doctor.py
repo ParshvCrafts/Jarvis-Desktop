@@ -1,4 +1,4 @@
-"""desk-assistant doctor: checks every part for real and says what to fix. Prints no keys and changes nothing."""
+"""jarvis doctor: checks every part for real and says what to fix. Prints no keys and changes nothing."""
 from __future__ import annotations
 
 import threading

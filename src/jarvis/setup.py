@@ -1,4 +1,4 @@
-"""desk-assistant setup: a few questions, a tested provider, a readable config.toml. Run it again any time; it never
+"""jarvis setup: a few questions, a tested provider, a readable config.toml. Run it again any time; it never
 overwrites a file you already have without asking."""
 from __future__ import annotations
 

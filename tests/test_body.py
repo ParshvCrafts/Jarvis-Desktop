@@ -6,7 +6,7 @@ os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 import pytest
 from PySide6.QtWidgets import QApplication
 
-from desk_assistant.ui import body
+from jarvis.ui import body
 
 app = QApplication.instance() or QApplication([])
 KEEP = []          # Qt widgets must not be garbage-collected mid-suite with live timers
@@ -43,7 +43,7 @@ def test_every_state_is_drawn_differently_and_rest_is_cheap():
     from PySide6.QtCore import QRectF
     from PySide6.QtGui import QImage, QPainter
 
-    from desk_assistant.ui import theme as th
+    from jarvis.ui import theme as th
     seen = {}
     for s in th.STATES:
         assert s in body.FPS

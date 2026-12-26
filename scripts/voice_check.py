@@ -2,7 +2,7 @@
 word and end-of-speech code hear them, whisper writes them down. Also plays the assistant's own voice at its ears,
 which must not wake it. Run it after any change to voice/ears.py, stt.py or text.py:
 
-    python scripts/voice_check.py            (needs the voice extra and the Kokoro voice: desk-assistant setup)"""
+    python scripts/voice_check.py            (needs the voice extra and the Kokoro voice: jarvis setup)"""
 from __future__ import annotations
 
 import argparse
@@ -12,10 +12,10 @@ from pathlib import Path
 
 import numpy as np
 
-from desk_assistant import config
-from desk_assistant.voice import models, stt, text, tts
-from desk_assistant.voice.audio import FRAME, RATE
-from desk_assistant.voice.ears import Ears
+from jarvis import config
+from jarvis.voice import models, stt, text, tts
+from jarvis.voice.audio import FRAME, RATE
+from jarvis.voice.ears import Ears
 
 COMMANDS = ("what time is it", "open YouTube", "play lofi", "what's the weather", "is it going to rain today")
 SPEAKERS = ("am_michael", "af_heart", "bm_lewis")

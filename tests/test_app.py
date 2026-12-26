@@ -7,8 +7,8 @@ pytest.importorskip("PySide6")
 from conftest import tool_call
 from PySide6.QtWidgets import QApplication
 
-from desk_assistant import app as desk
-from desk_assistant.config import Assistant, Config, Provider, VoiceCfg
+from jarvis import app as desk
+from jarvis.config import Assistant, Config, Provider, VoiceCfg
 
 qt = QApplication.instance() or QApplication([])
 

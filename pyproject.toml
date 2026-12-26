@@ -3,7 +3,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [project]
-name = "desk-assistant"
+name = "jarvis-desktop"     # the install name: "jarvis" on PyPI is another project
 version = "0.1.0"
 description = "A voice assistant that lives on your Windows desktop: say its name, it listens, answers out loud and does things on your computer, with any OpenAI-compatible model."
 readme = "README.md"
@@ -54,10 +54,10 @@ mcp = ["mcp>=2"]
 dev = ["pytest>=8", "pytest-timeout>=2", "pytest-xdist>=3", "ruff>=0.8"]
 
 [project.scripts]
-desk-assistant = "desk_assistant.__main__:main"
+jarvis = "jarvis.__main__:main"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/desk_assistant"]
+packages = ["src/jarvis"]
 
 [tool.pytest.ini_options]
 pythonpath = ["src"]
@@ -72,5 +72,5 @@ select = ["E", "F", "W", "I", "B", "UP", "BLE"]
 ignore = ["E702"]
 
 [tool.ruff.lint.per-file-ignores]
-"src/desk_assistant/skills/fastpath.py" = ["E501"]      # one pattern per line reads better than wrapped ones
+"src/jarvis/skills/fastpath.py" = ["E501"]      # one pattern per line reads better than wrapped ones
 "tests/*" = ["E501"]

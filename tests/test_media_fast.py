@@ -1,4 +1,4 @@
-from desk_assistant.skills import fastpath
+from jarvis.skills import fastpath
 
 
 def test_media_commands_are_caught_whole_utterance_only():

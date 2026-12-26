@@ -4,8 +4,8 @@ import threading
 
 import pytest
 
-from desk_assistant.core.llm import LLMError
-from desk_assistant.skills import browse_task as bt
+from jarvis.core.llm import LLMError
+from jarvis.skills import browse_task as bt
 
 PAGE = {"ok": True, "session": "s1", "url": "https://a.example/", "title": "A", "view": '- link "Next" [ref=e1]'}
 

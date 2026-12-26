@@ -1,4 +1,4 @@
-# desk-assistant setup writes this file for you. By hand: copy it to %LOCALAPPDATA%\desk-assistant\config.toml.
+# jarvis setup writes this file for you. By hand: copy it to %LOCALAPPDATA%\jarvis\config.toml.
 # Keys go in a file called .env next to it, never here. Every setting: docs/configuration.md
 
 [assistant]
