@@ -1,6 +1,6 @@
 import pytest
 
-from jarvis.win.hotkeys import ALT, CTRL, Hotkeys, parse, vk_of
+from jarvis.win.hotkeys import ALT, CTRL, LATE_S, Hotkeys, parse
 
 
 def test_ctrl_alt_j_by_key_code_fires_once_per_press():
@@ -27,14 +27,21 @@ def test_j_alone_or_with_other_modifiers_does_not_fire_and_callbacks_cannot_kill
     k.press(0x4A)                                      # ZeroDivisionError is logged, not raised
 
 
-def test_vk_of_reads_keycodes_and_special_keys():
-    class KeyCode:
-        vk = 74
+def test_an_old_press_is_dropped_and_a_lost_watcher_leaves_nothing_held():
+    hits = []
+    k = Hotkeys({(frozenset({CTRL}), 0x4A): lambda: hits.append(1)})
+    k.key(0xA2, True)
+    k.key(0x4A, True, LATE_S + 0.1)
+    assert hits == []
+    k.lost()
+    k.key(0x4A, True)                                  # without this, J alone would count as Ctrl+J
+    assert hits == []
 
-    class Special:
-        class value:
-            vk = 0xA2
-    assert vk_of(KeyCode()) == 74 and vk_of(Special()) == 0xA2 and vk_of(object()) is None
+
+def test_only_the_keys_of_the_shortcuts_are_asked_for():
+    asked = []
+    Hotkeys({parse("ctrl+alt+j"): print}).watcher(make=lambda wanted, *a: asked.append(wanted))
+    assert 0x4A in asked[0] and 0xA2 in asked[0] and not asked[0] & (set(range(0x30, 0x5B)) - {0x4A})
 
 
 def test_a_key_combination_from_the_settings():

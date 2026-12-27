@@ -54,5 +54,5 @@ This repository contains no models. On first use the app downloads:
 | whisper models | MIT |
 | Kokoro-82M voice | Apache 2.0 |
 
-Among the libraries, PySide6 and pynput are LGPL, and Kokoro's text-to-phoneme step uses espeak-ng, which is GPL 3. pip
+Among the libraries, PySide6 is LGPL, and Kokoro's text-to-phoneme step uses espeak-ng, which is GPL 3. pip
 installs them separately. If you package the app into one installer, read those licences first.

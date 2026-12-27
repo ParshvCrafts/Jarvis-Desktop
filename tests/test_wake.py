@@ -553,3 +553,11 @@ def test_a_muted_mic_or_a_noise_gate_does_not_turn_the_gain_up():
     for _ in range(400):
         e._follow_room(np.zeros(1280, np.int16))
     assert e.gain == 1.0
+
+
+def test_starting_with_a_muted_mic_does_not_turn_the_gain_up():
+    e, _ = make_ears()
+    for _ in range(3):
+        e.frames.put(np.zeros(1280, np.int16))
+    e.calibrate(0.05)
+    assert e.gain == 1.0 and not e.room

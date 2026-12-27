@@ -1,6 +1,7 @@
 # Architecture
 
-One process, no server. Each part can be read on its own.
+No server. The app is one process, plus a small one that starts it again after a crash and a small one that watches the
+shortcut keys. Each part can be read on its own.
 
 | Part | File | Job |
 |---|---|---|
@@ -34,6 +35,11 @@ stream is active, because the library's own wait closes the stream outside any l
 
 **A supervisor process.** GPU libraries can end the process in a way Python cannot catch. A small parent restarts the app after
 crash codes only, at most four times in ten minutes, so quitting stays quitting.
+
+**The keyboard is watched from a process of its own.** Windows makes every key press, in every program, wait for whoever
+watches the keyboard. Inside the app that wait would grow whenever Python is busy, most of all while the voice models load. The
+small process does nothing else. It passes on only Ctrl, Alt, Shift and the last key of your shortcuts, and only reads:
+no key is changed or held back. The cost is one more Python process, about 10 MB.
 
 **Reading the screen as text.** UI Automation gives exact text, works with text-only models and keeps pictures of your screen
 out of the conversation. The cost: games, images and custom-drawn apps share nothing, and it says so.
