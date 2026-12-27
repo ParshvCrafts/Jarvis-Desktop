@@ -35,6 +35,7 @@ class Bus(QObject):
     card = Signal(object)
     closed = Signal(object)
     alarm = Signal(str)
+    notice = Signal(str)                                   # something you should know, shown but not spoken
     voice = Signal(str)                                    # voice phase
     heard = Signal(str)                                    # a transcript to send as a spoken turn
     summon = Signal(str)
@@ -50,7 +51,7 @@ class Conversation(QObject):
         self.bus = bus or Bus()
         for signal, slot in ((self.bus.delta, self._delta), (self.bus.done, self._done), (self.bus.failed, self._failed),
                              (self.bus.card, self._card), (self.bus.closed, self._closed), (self.bus.alarm, self._alarm),
-                             (self.bus.heard, self.send_spoken)):
+                             (self.bus.heard, self.send_spoken), (self.bus.notice, self._notice)):
             signal.connect(slot, Qt.ConnectionType.QueuedConnection)
         panel.on_card = self.decide
         self.waiting: dict[str, Card] = {}
@@ -186,6 +187,11 @@ class Conversation(QObject):
     def _closed(self, card: Card) -> None:
         self.waiting.pop(card.id, None)
         self.panel.card_state(card.id, OUTCOME[card.decision])
+
+    @Slot(str)
+    def _notice(self, text: str) -> None:
+        self.panel.add("Notice", text)
+        self.panel.pop(focus=False)
 
     @Slot(str)
     def _alarm(self, text: str) -> None:

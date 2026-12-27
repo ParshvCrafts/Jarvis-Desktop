@@ -191,7 +191,7 @@ class Ears:
                 frames.append(self.frames.get(timeout=0.5))
             except queue.Empty:
                 break
-        rms = [frame_rms(f) for f in frames]
+        rms = [level for f in frames if (level := frame_rms(f))]      # exactly 0 is a muted mic, not a quiet room
         self.gain = mic_gain(rms)
         self.room.extend(rms)
         log.info("mic gain %.1fx", self.gain)

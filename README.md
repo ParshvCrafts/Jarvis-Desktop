@@ -112,7 +112,7 @@ src/jarvis/
   voice/    microphone, wake word, speech recognition, speech
   skills/   what it can do: apps, browser, screen, timers, web
   ui/       panel, orb, tray (PySide6)
-  win/      hotkeys, GPU governor, crash supervisor
+  win/      keyboard shortcuts, GPU governor, crash supervisor
 scripts/    voice check, README pictures
 tests/
 ```

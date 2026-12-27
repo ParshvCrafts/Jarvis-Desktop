@@ -39,6 +39,7 @@ def main() -> int:
     from .skills.browser import BrowserThread
     out = Browse(BrowserThread(), channel=cfg.tools.browser).probe()
     line(out["ok"], "browser", out.get("message") or out.get("error", ""))
+    keys(line)
     if cfg.voice.enabled:
         voice(cfg, line)
     else:
@@ -47,6 +48,15 @@ def main() -> int:
         mcp(cfg, line)
     print("\nEverything works." if not bad else f"\n{bad} thing(s) to fix.")
     return 1 if bad else 0
+
+
+def keys(line) -> None:
+    from .win.hotkeys import Hotkeys
+    watcher = Hotkeys({}).watcher()
+    watcher.start()
+    ok = watcher.ready.wait(15)
+    watcher.stop()
+    line(ok, "keyboard shortcuts", "" if ok else "Windows did not allow watching the keyboard; the tray icon still works")
 
 
 def voice(cfg: config.Config, line) -> None:

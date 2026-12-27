@@ -138,7 +138,8 @@ class App:
             ("New conversation", self.new_conversation), ("Open the settings folder", lambda: os.startfile(home))))
         self.keys = hotkeys.Hotkeys({
             hotkeys.parse(cfg.assistant.open_hotkey): lambda: self.bus.summon.emit("hotkey"),
-            hotkeys.parse(cfg.assistant.talk_hotkey): self.voice.talk_key}).listener()
+            hotkeys.parse(cfg.assistant.talk_hotkey): self.voice.talk_key}).watcher(
+                lambda: self.bus.notice.emit(f"The shortcuts stopped working. Quit and start {name} again to fix it."))
 
     def start(self) -> None:
         self.tray.show()
