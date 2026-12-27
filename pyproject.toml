@@ -25,6 +25,7 @@ dependencies = [
   "tzdata>=2024.1; sys_platform == 'win32'",     # Windows has no time zone database of its own
   "playwright>=1.59",                       # drives the Chrome or Edge you already have; downloads no browser
   "uiautomation>=2.0; sys_platform == 'win32'",
+  "comtypes>=1.4; sys_platform == 'win32'",
   "winrt-Windows.Media.Control>=3; sys_platform == 'win32'",
   "winrt-Windows.Foundation>=3; sys_platform == 'win32'",
   "winrt-Windows.Foundation.Collections>=3; sys_platform == 'win32'",
@@ -72,4 +73,5 @@ ignore = ["E702"]
 
 [tool.ruff.lint.per-file-ignores]
 "src/jarvis/skills/fastpath.py" = ["E501"]      # one pattern per line reads better than wrapped ones
+"src/jarvis/control/intents.py" = ["E501"]
 "tests/*" = ["E501"]

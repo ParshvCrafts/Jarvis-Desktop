@@ -1,4 +1,4 @@
-"""The command line: jarvis [start | setup | doctor | run | supervise | autostart on|off]"""
+"""The command line: jarvis [start | setup | doctor | vscode [--remove] | run | supervise | autostart on|off]"""
 from __future__ import annotations
 
 import argparse
@@ -33,6 +33,8 @@ def main() -> int:
     sub.add_parser("start", help="start in the background (the default)")
     sub.add_parser("setup", help="choose a model and a voice")
     sub.add_parser("doctor", help="check every part and say what to fix")
+    code = sub.add_parser("vscode", help="install the extension that lets voice control work in VS Code")
+    code.add_argument("--remove", action="store_true", help="uninstall it")
     sub.add_parser("run", help="run in this window, without restarting after a crash")
     sub.add_parser("supervise", help="run, and restart after a native crash")
     auto = sub.add_parser("autostart", help="start with Windows")
@@ -47,6 +49,9 @@ def main() -> int:
     if args.cmd == "doctor":
         from . import doctor
         return doctor.main()
+    if args.cmd == "vscode":
+        from .control import install_vscode
+        return install_vscode.main(args.remove)
     if args.cmd == "run":
         from . import app
         return app.main()

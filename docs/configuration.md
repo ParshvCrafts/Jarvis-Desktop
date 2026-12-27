@@ -57,6 +57,7 @@ and one said "try again in a few seconds", it waits up to 15 seconds for it.
 | `vocabulary` | `""` | names and jargon that recognition should expect |
 | `api_base_url`, `api_key_env` | `""` | the server for `stt` or `tts` = `openai` |
 | `stt_model`, `tts_model` | `"whisper-1"`, `"tts-1"` | its models |
+| `quiet_while` | `[]` | programs such as `"dictate.exe"`: while one of them uses the microphone, this app does not listen |
 | `keep_clips` | `false` | keep near misses and false wakes as WAV files, on this computer, to tune the wake word |
 
 With `stt = "openai"` the second wake stage is off on purpose: it would send room audio to that server whenever something
@@ -64,6 +65,17 @@ sounded a little like the wake word.
 
 To change the wake phrase, set `wake_model` and `wake_name` together. openWakeWord ships a few others and explains how to train
 your own.
+
+## `[control]`
+
+Voice control: what it does and what it never does is in [voice-control.md](voice-control.md).
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `enabled` | `true` | the one switch: `false` leaves out the command key, the stop key and everything they do |
+| `key` | `"RightCtrl"` | hold it and speak: `RightCtrl`, `RightShift`, `Copilot`, `Insert`, `Pause`, `F13`, `F14` or `F15` |
+| `hands_free` | `true` | commands that change only the view also work after the wake word, without the key |
+| `stop_key` | `"ctrl+alt+backspace"` | stops everything at once. If another program has it, voice control stays off and says so |
 
 ## `[tools]`
 
@@ -80,6 +92,8 @@ your own.
 
 Built-in tools: `open_app`, `open_url`, `play_youtube`, `media`, `timer`, `focus`, `computer_status`, `active_window`,
 `screen_text`, `clipboard_text`, `weather`, `world_time`, `web_search`, `browse`.
+`window_labels` is not a tool of the model. It is the card that asks before "show me how" sends the names of buttons, and it can
+be listed in `disabled` or `never_ask` too.
 
 Local commands ("pause", "set a timer for five minutes") are your own words, matched without a model, so these lists do not
 apply to them.

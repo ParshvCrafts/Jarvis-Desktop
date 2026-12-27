@@ -280,6 +280,7 @@ def test_voice_keeps_a_false_wake_from_this_turn_not_the_next(monkeypatch):
 
     class Ears:
         woke, last = (0.7, ["before"]), ["turn-1"]
+        now = heard = vears.Listening("wake word")
 
         def false_wake(self, woke, audio):
             kept.append((woke, audio))

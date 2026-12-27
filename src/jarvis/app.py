@@ -13,7 +13,8 @@ from logging.handlers import RotatingFileHandler
 from . import autostart, brand, config
 
 log = logging.getLogger("desk.app")
-VOICE_TEXT = {"listening": "listening", "transcribing": "hearing you", "waiting": "thinking", "speaking": "speaking"}
+VOICE_TEXT = {"listening": "listening", "command": "listening for a command",
+              "transcribing": "hearing you", "waiting": "thinking", "speaking": "speaking"}
 
 
 def start_logging(home) -> None:
@@ -65,7 +66,8 @@ class App:
         from .core.mcp import McpHub
         from .skills import browser, registry, timers
         from .skills.browse import Browse
-        from .skills.hands import Hands, user32
+        from .skills.fastpath import Quiet, media_command
+        from .skills.hands import Hands, exe_of, press, user32
         from .skills.reflexes import Reflexes
         from .skills.screen import Screen
         from .skills.web import Web
@@ -73,8 +75,9 @@ class App:
         from .ui.conversation import Bus, Conversation
         from .ui.panel import Panel
         from .ui.tray import Tray
+        from .voice.recorders import QuietWhile
         from .voice.session import Voice
-        from .win import hotkeys
+        from .win import hotkeys, winutil
         self.qt, self.cfg, home = qt, cfg, cfg.home
         name, self.prefs, self.bus = cfg.assistant.name, config.Prefs(home / "prefs.json"), Bus()
         prefs = self.prefs
@@ -84,7 +87,14 @@ class App:
 
         # what it can do
         self.pointer = body.Pointer(body.Cursor())
-        self.hands = Hands(home)
+        self.turns = None
+        if cfg.control.enabled:                              # what it does by itself must stop at the stop key too
+            from .control.turns import Turns
+            t = self.turns = Turns()
+            self.hands = Hands(home, start=t.guarded(os.startfile), keys=t.guarded(press),
+                               front=t.guarded(winutil.bring_forward), sleep=lambda s: (time.sleep(s), t.check()))
+        else:
+            self.hands = Hands(home)
         self.hands.pointer, self.hands.dpr = self.pointer, qt.primaryScreen().devicePixelRatio()
         self.surfer = Browse(browser.BrowserThread(pointer=self.pointer), channel=cfg.tools.browser)
         self.web = Web(cfg)
@@ -104,7 +114,9 @@ class App:
 
         # what you see and hear
         wake_on = cfg.voice.enabled and cfg.voice.wake_word
-        self.voice = Voice(cfg, home / "models", send=self.bus.heard.emit, on_phase=self.bus.voice.emit,
+        self.quiet = QuietWhile(cfg.voice.quiet_while if cfg.voice.enabled else (), exe_of)
+        self.voice = Voice(cfg, home / "models", send=self.heard, yielding=lambda: self.quiet.busy,
+                           on_phase=self.bus.voice.emit,
                            wake_enabled=lambda: prefs.get("wake_word", wake_on), strict=lambda: self.fullscreen)
         if not cfg.voice.enabled:
             self.voice.phase = "off"
@@ -115,12 +127,26 @@ class App:
         say = [f"say “{phrase}”"] if wake_on else []
         hold = [f"press {talk_key} to talk"] if cfg.voice.enabled else []
         hint = ", ".join(say + hold + ["or type below" if say or hold else "type below"])
-        self.panel = Panel(on_send=lambda t: self.convo.send(t), on_stop=self.stop_turn,
+        self.panel = Panel(on_send=self.typed, on_stop=self.stop_turn,
                            status_text=lambda: ("starting", "up"), prefs=prefs,
                            on_talk=self.voice.talk_key if cfg.voice.enabled else None,
                            level_fn=self.voice.level, hint=hint[:1].upper() + hint[1:] + ".", name=name)
+        self.control, self.stops = None, 0                   # stops: the count of Stops when you last said something
+        if self.turns is not None:
+            from .control.service import Service
+            self.control = Service(cfg, self.turns, self.hands, self.voice, self.client, self.gate,
+                                   theme_fn=lambda: self.panel.theme or theme.DARK)
+            self.turns.on_stop += [self.voice.stop, self.surfer.halt, self.bus.stopped.emit]
+
+        def fast(text: str) -> str | None:
+            if self.control is not None:
+                if self.stops != self.turns.stops:           # Stop, after you said it
+                    return Quiet("Stopped")
+                if media_command(text) is None and (done := self.control.asked(text, self.stops)) is not None:
+                    return done
+            return self.reflex.fast(text)
         self.convo = Conversation(self.panel, self.agent.ask, speak=self.voice if cfg.voice.enabled else None,
-                                  fast=self.reflex.fast, bus=self.bus)
+                                  fast=fast, bus=self.bus)
         self.bus.voice.connect(self.panel.voice_phase)
         self.bus.summon.connect(self.panel.summon)
         self.panel.status_text, self.panel.state_fn = self.status, self.state   # they need the conversation
@@ -134,17 +160,23 @@ class App:
         if wake_on:
             toggles.insert(0, (f"Listen for “{phrase}”", prefs.get("wake_word", True),
                                lambda on: prefs.set("wake_word", bool(on))))
+        if self.control is not None:
+            toggles.insert(1 if wake_on else 0, ("Voice control", prefs.get("voice_control", True), self.set_control))
         self.tray = Tray(self.panel, self.quit, open_key, toggles, (
             ("New conversation", self.new_conversation), ("Open the settings folder", lambda: os.startfile(home))))
-        self.keys = hotkeys.Hotkeys({
-            hotkeys.parse(cfg.assistant.open_hotkey): lambda: self.bus.summon.emit("hotkey"),
-            hotkeys.parse(cfg.assistant.talk_hotkey): self.voice.talk_key}).watcher(
-                lambda: self.bus.notice.emit(f"The shortcuts stopped working. Quit and start {name} again to fix it."))
+        self.combos = {hotkeys.parse(cfg.assistant.open_hotkey): lambda: self.bus.summon.emit("hotkey"),
+                       hotkeys.parse(cfg.assistant.talk_hotkey): self.voice.talk_key}
+        if self.control is not None:
+            hotkeys.parse(cfg.control.stop_key)              # a mistake in it is said now, not when you need it
+        self.keys = None
 
     def start(self) -> None:
         self.tray.show()
         self.body.start()
-        self.keys.start()
+        if self.control is not None and self.prefs.get("voice_control", True) and (why := self.control.start()):
+            self.panel.add("Notice", why)
+        self.watch_keys()
+        self.quiet.start()
         self.timers.start()
         if self.mcp:
             self.mcp.start(self.gate.add)
@@ -156,6 +188,27 @@ class App:
             self.voice.room_now = gov.room_now
             gov.start()
         self.panel.pop()
+
+    def watch_keys(self) -> None:
+        """Start the key watcher for what is on now; the one before it ends."""
+        from .win.hotkeys import Hotkeys
+        if self.keys is not None:
+            self.keys.stop()
+        keys, name = Hotkeys(self.combos), self.panel.name
+
+        def gone() -> None:
+            self.bus.notice.emit(f"The shortcuts stopped working. Quit and start {name} again to fix it.")
+        self.keys = self.control.watcher(keys, gone) if self.control is not None else keys.watcher(gone)
+        self.keys.start()
+
+    def set_control(self, on: bool) -> None:
+        """The switch in the tray menu."""
+        self.prefs.set("voice_control", bool(on))
+        if not on:
+            self.control.stop()
+        elif why := self.control.start():
+            self.bus.notice.emit(why)
+        self.watch_keys()
 
     # --- state ---------------------------------------------------------------------------------------------
     def status(self) -> tuple[str, str]:
@@ -187,11 +240,32 @@ class App:
         covered = self.panel.isVisible() and self.panel.frameGeometry().intersects(self.orb.frameGeometry())
         return self.prefs.get("show_orb", True) and not covered
 
+    # --- your words ----------------------------------------------------------------------------------------
+    def heard(self, text: str) -> None:
+        """On the voice thread, as soon as the words are known: a Stop from now on is about them."""
+        self.stops = self.turns.stops if self.turns else 0
+        self.bus.heard.emit(text)
+
+    def typed(self, text: str) -> None:
+        """"> switch to Notepad" is a command for this computer and never reaches the model."""
+        if text.startswith(">") and self.control is not None:
+            self.panel.add("You", text)
+            if self.control.on:
+                self.control.control.typed(text[1:].strip())
+            else:
+                self.panel.add("Notice", "Voice control is off. The tray menu turns it on.")
+            return
+        self.stops = self.turns.stops if self.turns else 0
+        self.convo.send(text)
+
     # --- actions --------------------------------------------------------------------------------------------
     def stop_turn(self) -> None:
+        if self.turns is not None:
+            self.turns.stop()                                # its listeners stop the voice and the browser
+        else:
+            self.voice.stop()
+            self.surfer.halt()
         self.convo.stop()
-        self.voice.stop()
-        self.surfer.halt()
 
     def new_conversation(self) -> None:
         self.stop_turn()
@@ -201,7 +275,11 @@ class App:
 
     def quit(self) -> None:
         self.stop_turn()
-        self.keys.stop()
+        if self.control is not None:
+            self.control.stop()
+        self.quiet.stop()
+        if self.keys is not None:
+            self.keys.stop()
         self.voice.close()
         if self.mcp:
             self.mcp.stop()

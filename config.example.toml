@@ -24,6 +24,10 @@ enabled = true
 wake_word = true
 tts = "auto"                   # auto | kokoro | windows | openai
 
+[control]                      # hold a key and say "scroll down", "switch to Notepad", "show numbers"
+enabled = true
+key = "RightCtrl"              # RightCtrl | RightShift | Copilot | F13 | F14 | F15 | Pause | Insert
+
 [tools]
 always_ask = []                # for example ["open_app"]
 search = "duckduckgo"          # duckduckgo | tavily | searxng

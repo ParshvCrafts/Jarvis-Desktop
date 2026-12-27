@@ -31,7 +31,7 @@ def test_an_old_press_is_dropped_and_a_lost_watcher_leaves_nothing_held():
     hits = []
     k = Hotkeys({(frozenset({CTRL}), 0x4A): lambda: hits.append(1)})
     k.key(0xA2, True)
-    k.key(0x4A, True, LATE_S + 0.1)
+    k.key(0x4A, True, age=LATE_S + 0.1)
     assert hits == []
     k.lost()
     k.key(0x4A, True)                                  # without this, J alone would count as Ctrl+J
@@ -40,8 +40,10 @@ def test_an_old_press_is_dropped_and_a_lost_watcher_leaves_nothing_held():
 
 def test_only_the_keys_of_the_shortcuts_are_asked_for():
     asked = []
-    Hotkeys({parse("ctrl+alt+j"): print}).watcher(make=lambda wanted, *a: asked.append(wanted))
-    assert 0x4A in asked[0] and 0xA2 in asked[0] and not asked[0] & (set(range(0x30, 0x5B)) - {0x4A})
+    Hotkeys({parse("ctrl+alt+j"): print}).watcher(make=lambda wanted, *a, **kw: asked.append((wanted, kw)))
+    asked, kw = asked[0]
+    assert kw == {}                                    # without voice control nothing is said about other keys
+    assert 0x4A in asked and 0xA2 in asked and not asked & (set(range(0x30, 0x5B)) - {0x4A})
 
 
 def test_a_key_combination_from_the_settings():

@@ -16,21 +16,21 @@ class Child:
 
 def test_events_arrive_in_order_and_a_dead_watcher_is_replaced():
     got, waits = [], []
-    children = [Child(b"ready\nd 165 0\nu 165 0\n"), Child(b"d 67 0\n")]
-    w = Watcher([67, 165], lambda vk, down, age: got.append((vk, down)), lambda: got.append("lost"), lambda: got.append("gone"),
-                spawn=lambda wanted: children.pop(0), sleep=waits.append, ticks=lambda: 0)
+    children = [Child(b"ready\ndh 165 0\nuh 165 0\n"), Child(b"di 67 0\n")]
+    w = Watcher([67, 165], lambda vk, down, injected, age: got.append((vk, down, injected)), lambda: got.append("lost"), lambda: got.append("gone"),
+                spawn=lambda *a: children.pop(0), sleep=waits.append, ticks=lambda: 0)
     w.TRIES = 2
     w._run()
-    assert got == [(165, True), (165, False), "lost", (67, True), "lost", "gone"] and waits == [1]
+    assert got == [(165, True, False), (165, False, False), "lost", (67, True, True), "lost", "gone"] and waits == [1]
 
 
 def test_a_failing_callback_does_not_end_the_keys():
     got = []
 
-    def key(vk, down, age):
+    def key(vk, down, injected, age):
         got.append(vk)
         raise ValueError
-    w = Watcher([1, 2], key, spawn=lambda _: Child(b"d 1 0\nd 2 0\n"), sleep=lambda s: None, ticks=lambda: 0)
+    w = Watcher([1, 2], key, spawn=lambda *a: Child(b"dh 1 0\ndh 2 0\n"), sleep=lambda s: None, ticks=lambda: 0)
     w.TRIES = 1
     w._run()
     assert got == [1, 2]
@@ -42,7 +42,7 @@ def test_a_start_that_fails_is_tried_again_and_a_healthy_run_forgives():
     class Long(Child):
         def wait(self): now[0] += 700; return 0
 
-    def spawn(_):
+    def spawn(*_):
         starts.append(1)
         if len(starts) == 1:
             raise OSError
@@ -53,10 +53,10 @@ def test_a_start_that_fails_is_tried_again_and_a_healthy_run_forgives():
 
 def test_a_key_says_how_old_it_is_across_the_clock_going_round():
     got, now = [], [5000]
-    w = Watcher([65], lambda vk, down, age: got.append(age), ticks=lambda: now[0])
-    w._event(b"d 65 2000\n"), w._event(b"d 65 5010\n")
+    w = Watcher([65], lambda vk, down, injected, age: got.append(age), ticks=lambda: now[0])
+    w._event(b"dh 65 2000\n"), w._event(b"dh 65 5010\n")
     now[0] = 500
-    w._event(b"d 65 4294966796\n")
+    w._event(b"dh 65 4294966796\n")
     assert got == [3.0, 0.0, 1.0]
 
 
@@ -91,6 +91,6 @@ def test_the_real_process_starts_and_ends_with_the_app(how):
 
 def test_a_bad_start_is_told_to_the_user():
     gone = []
-    w = Watcher([1], lambda *a: None, on_gone=lambda: gone.append(1), spawn=lambda _: Child(b""), sleep=lambda s: None)
+    w = Watcher([1], lambda *a: None, on_gone=lambda: gone.append(1), spawn=lambda *a: Child(b""), sleep=lambda s: None)
     w._run()
     assert gone == [1] and not w.ready.is_set() and keywatch.READY == b"ready"

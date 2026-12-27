@@ -5,7 +5,7 @@ import threading
 import time
 from dataclasses import replace
 
-from . import config
+from . import brand, config
 from .core.llm import Client, LLMError
 
 
@@ -39,7 +39,7 @@ def main() -> int:
     from .skills.browser import BrowserThread
     out = Browse(BrowserThread(), channel=cfg.tools.browser).probe()
     line(out["ok"], "browser", out.get("message") or out.get("error", ""))
-    keys(line)
+    keys(cfg, line)
     if cfg.voice.enabled:
         voice(cfg, line)
     else:
@@ -50,13 +50,26 @@ def main() -> int:
     return 1 if bad else 0
 
 
-def keys(line) -> None:
-    from .win.hotkeys import Hotkeys
+def keys(cfg: config.Config, line) -> None:
+    from .win.hotkeys import Hotkeys, StopKey
     watcher = Hotkeys({}).watcher()
     watcher.start()
     ok = watcher.ready.wait(15)
     watcher.stop()
     line(ok, "keyboard shortcuts", "" if ok else "Windows did not allow watching the keyboard; the tray icon still works")
+    if not cfg.control.enabled:
+        line(None, "voice control", "turned off in the settings")
+        return
+    try:
+        stop = StopKey(cfg.control.stop_key, lambda: None)
+    except ValueError as e:
+        line(False, "voice control", str(e))
+        return
+    free = stop.start()
+    stop.close()
+    key = cfg.control.stop_key
+    line(True if free else None, "voice control", f"hold {cfg.control.key}; {key} stops everything" if free else
+         f"{key} is in use: by {brand.APP} itself if it is running, else choose another stop_key")
 
 
 def voice(cfg: config.Config, line) -> None:
