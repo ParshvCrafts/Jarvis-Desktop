@@ -35,6 +35,9 @@ from .audio import (
 
 log = logging.getLogger("desk.voice")
 
+COMMAND = "command key"       # why the ears listen: these words are for this computer, not for the model
+COMMAND_SILENCE_S = 0.6       # a tapped command is short and known: less waiting than in a conversation
+HOLD_MAX_S = 15.0             # the command key held: longer than this is a stuck key
 WAKE_THRESHOLD = 0.5          # openWakeWord's own default
 GRAY_THRESHOLD = 0.12
 GRAY_WAIT = 3                 # frames after the first gray score to find the peak (it comes just after the word)
@@ -74,6 +77,13 @@ def import_wake_word():
     return Model, download_models, VAD
 
 
+class Listening:
+    """One time of listening: what started it and, for a command, the turn it belongs to. Compared by identity."""
+
+    def __init__(self, why: str, turn=None):
+        self.why, self.turn = why, turn
+
+
 class Ears:
     """States: idle (wake word armed if enabled), listening, finishing. on_utterance gets float32 audio and whether
     silence ended it (not push-to-talk)."""
@@ -83,7 +93,8 @@ class Ears:
                  talking: Callable[[], bool] = lambda: False, naming: Callable[[], bool] = lambda: False,
                  confirm: Callable[[np.ndarray], tuple[bool, str] | None] | None = None,
                  strict: Callable[[], bool] = lambda: False, wake_model: str = "hey_jarvis",
-                 helper_dir: Path | None = None, clips: Path | None = None, sd=None, wake=None, vad=None):
+                 helper_dir: Path | None = None, clips: Path | None = None, sd=None, wake=None, vad=None,
+                 yielding: Callable[[], bool] = lambda: False):
         if sd is None:
             import sounddevice as sd
         custom = wake_model.endswith((".onnx", ".tflite"))
@@ -98,6 +109,9 @@ class Ears:
         self.helpers = [k for k in getattr(wake, "models", {}) if k != self.key]       # they only ask for a check
         self.on_wake, self.on_utterance, self.on_nothing = on_wake, on_utterance, on_nothing
         self.wake_enabled, self.talking, self.naming = wake_enabled, talking, naming
+        self.yielding = yielding                                       # another app has the mic: hear nothing
+        self.holding = False                                           # the command key: only its release ends it
+        self.now, self.heard = Listening(""), None                     # the newest listening; the one last finished
         self.confirm = confirm                                         # the second stage, or None
         self.strict = strict                                           # a fullscreen video or game: no gray zone
         self.clips = clips                                             # where misses and false wakes are kept, or None
@@ -212,9 +226,13 @@ class Ears:
             self.gain = gain
 
     # --- control (any thread) ------------------------------------------------------------------------------
-    def listen(self, why: str = "button") -> None:
+    def listen(self, why: str = "button", hold: bool = False, turn=None) -> None:
+        """hold: until finish(), however long you pause (at most HOLD_MAX_S)."""
+        ep = Endpointer(silence_s=HOLD_MAX_S, no_speech_s=HOLD_MAX_S, max_s=HOLD_MAX_S) if hold else \
+            Endpointer(silence_s=COMMAND_SILENCE_S) if why == COMMAND else Endpointer()
         with self.lock:
-            self.state, self.buf, self.ep = "listening", list(self.ring)[-5:], Endpointer()   # 0.4 s lead-in
+            self.now = Listening(why, turn)
+            self.state, self.buf, self.ep, self.holding = "listening", list(self.ring)[-5:], ep, hold   # 0.4 s lead-in
             self.vad.reset_states()
         self.woke = None
         self.on_wake(why)
@@ -229,7 +247,7 @@ class Ears:
         """A pause mid-thought ("open YouTube and ..."): listen on, keeping what was said and what arrived while it
         was being transcribed."""
         with self.lock:
-            self.state, self.buf = "listening", self.last + self.since_end
+            self.state, self.buf, self.holding = "listening", self.last + self.since_end, False
             self.ep = Endpointer(silence_s=RESUME_SILENCE_S, speech_s=0.24)
             self.vad.reset_states()
         self.woke = None
@@ -348,6 +366,9 @@ class Ears:
                 log.exception("ears frame failed")
 
     def _frame(self, frame: np.ndarray) -> None:
+        if self.yielding():
+            self._yield()
+            return
         if self.state == "idle" and not self.talking():
             self._follow_room(frame)
         if self.gain != 1.0:
@@ -359,6 +380,19 @@ class Ears:
             self._idle(frame)
         elif state in ("listening", "finishing"):
             self._listening(frame, state)
+
+    def _yield(self) -> None:
+        """What you say to the other app is neither kept nor checked."""
+        with self.lock:
+            cut_off, self.state, self.buf = self.state != "idle", "idle", []
+            if cut_off:
+                self.heard = self.now                                  # it is over: what follows is about this one
+        self.ring.clear()
+        self.since_end, self.cand, self.attempt = [], None, 0.0
+        self.wake.reset()
+        if cut_off:
+            self.woke = None
+            self.on_nothing()
 
     def _idle(self, frame: np.ndarray) -> None:
         self.since_end = (self.since_end + [frame])[-40:]              # 3.2 s
@@ -373,7 +407,8 @@ class Ears:
         with self.lock:
             if self.state != "idle":                                  # push-to-talk won during the check
                 return
-            self.state, self.buf, self.ep = "listening", recent[-lead:], Endpointer()
+            self.now = Listening("wake word")
+            self.state, self.buf, self.ep, self.holding = "listening", recent[-lead:], Endpointer(), False
             self.vad.reset_states()
         log.info("wake word (score %.2f%s)", score, ", interrupting" if self.was_talking else "")
         self.woke = (score, recent[:-lead])
@@ -382,11 +417,15 @@ class Ears:
     def _listening(self, frame: np.ndarray, state: str) -> None:
         self.buf.append(frame)
         self.level = loudness(frame_rms(frame))
-        verdict = "end" if state == "finishing" else self.ep.feed(float(self.vad.predict(frame, frame_size=640)))
+        verdict = self.ep.feed(float(self.vad.predict(frame, frame_size=640)))
+        if self.holding and verdict == "end":                          # HOLD_MAX_S and still down: a stuck key
+            verdict = "nothing"
+        if state == "finishing":                                       # a held key without speech is not a command
+            verdict = "nothing" if self.holding and self.ep.speech_s < 0.15 else "end"
         if verdict is None:
             return
         with self.lock:
-            audio, self.buf, self.state = self.buf, [], "idle"
+            audio, self.buf, self.state, self.heard = self.buf, [], "idle", self.now
         if verdict == "nothing":
             log.info("no speech: loudest frame %.0f dBFS after gain %.1fx", loudest_db(audio), self.gain)
             woke, self.woke = self.woke, None

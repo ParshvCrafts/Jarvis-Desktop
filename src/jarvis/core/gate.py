@@ -146,7 +146,7 @@ class Gate:
             self._log(name, arguments, "refused", False, t0, str(e))
             return f"error: {e}. Nothing was done; fix the arguments and call it again.", False
         if why := self.needs_approval(tool, private_seen):
-            decision = self._ask(tool, args, why, cancel)
+            decision = self._ask(tool.describe(args) if tool.describe else plain(tool.name, args), why, cancel)
             if decision != "approve":
                 self._log(name, args, decision, False, t0)
                 return {"deny": "the user said no. Nothing was done. Do not try again another way.",
@@ -182,10 +182,22 @@ class Gate:
             self.used = {k: v for k, v in self.used.items() if k[0] == key[0]} | {key: used + 1}
             return True
 
-    def _ask(self, tool: Tool, args: dict, why: str, cancel: threading.Event) -> str:
+    def consent(self, name: str, shown: str, why: str, cancel: threading.Event) -> bool:
+        """The same card for something the app itself wants to send. shown must hold everything that leaves. name works in
+        never_ask and disabled like a tool's."""
+        t0 = self.clock()
+        decision = "disabled" if name in self.disabled else "auto" if name in self.never_ask else \
+            self._ask(shown, why, cancel)
+        self._log(name, {"characters": len(shown)}, decision, decision in ("auto", "approve"), t0)
+        return decision in ("auto", "approve")
+
+    def record(self, name: str, args: dict, by: str, ok: bool, t0: float, error: str = "") -> None:
+        """One audit line for something you did yourself, by voice."""
+        self._log(name, args, by, ok, t0, error)
+
+    def _ask(self, shown: str, why: str, cancel: threading.Event) -> str:
         if self.show is None:                               # nobody to ask: never run it
             return "expired"
-        shown = tool.describe(args) if tool.describe else plain(tool.name, args)
         text = visible(f"{shown}\n\nAsking because {why}.")
         if len(text) > CARD_CHARS:
             return "too long"

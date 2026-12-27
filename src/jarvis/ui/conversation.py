@@ -11,6 +11,7 @@ from collections.abc import Callable
 from PySide6.QtCore import QObject, Qt, Signal, Slot
 
 from ..core.gate import Card
+from ..skills.fastpath import Quiet
 from .panel import Panel
 
 log = logging.getLogger("desk.ui")
@@ -36,6 +37,7 @@ class Bus(QObject):
     closed = Signal(object)
     alarm = Signal(str)
     notice = Signal(str)                                   # something you should know, shown but not spoken
+    stopped = Signal()                                     # the stop key
     voice = Signal(str)                                    # voice phase
     heard = Signal(str)                                    # a transcript to send as a spoken turn
     summon = Signal(str)
@@ -51,7 +53,8 @@ class Conversation(QObject):
         self.bus = bus or Bus()
         for signal, slot in ((self.bus.delta, self._delta), (self.bus.done, self._done), (self.bus.failed, self._failed),
                              (self.bus.card, self._card), (self.bus.closed, self._closed), (self.bus.alarm, self._alarm),
-                             (self.bus.heard, self.send_spoken), (self.bus.notice, self._notice)):
+                             (self.bus.heard, self.send_spoken), (self.bus.notice, self._notice),
+                             (self.bus.stopped, self.stop)):
             signal.connect(slot, Qt.ConnectionType.QueuedConnection)
         panel.on_card = self.decide
         self.waiting: dict[str, Card] = {}
@@ -93,8 +96,16 @@ class Conversation(QObject):
 
         def run() -> None:
             try:
+                if cancel.is_set():                        # Stop came before the words were looked at
+                    return
                 quick = self.fast(text)
                 if quick is not None:
+                    if isinstance(quick, Quiet) and turn == self.turn:       # not over a newer question
+                        self.spoken = False
+                        if self.speak:
+                            self.speak.settle()
+                        if quick.then:
+                            quick.then()
                     on_text(quick)
                     self.bus.done.emit(turn, quick)
                     return
@@ -104,6 +115,7 @@ class Conversation(QObject):
                 self.bus.failed.emit(turn, str(e) or type(e).__name__)
         threading.Thread(target=run, daemon=True, name=f"turn-{turn}").start()
 
+    @Slot()
     def stop(self) -> None:
         self.cancel.set()
         self._end_speech()

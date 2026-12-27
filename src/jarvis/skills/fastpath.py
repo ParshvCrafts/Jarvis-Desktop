@@ -8,6 +8,13 @@ import datetime as dt
 import re
 from collections.abc import Callable
 
+
+class Quiet(str):
+    """An answer to show, not to speak: what you asked for is already on your screen. then: what follows once it is shown,
+    unless you have said something else by then."""
+    then: Callable[[], None] | None = None
+
+
 # Polite wrappers ("can you", "could you please", "I want you to") lead any request; "please", "for me" may close it.
 _LEAD = (r"^\s*"
          r"(?:(?:can|could|would|will) you\s+(?:please\s+)?|please\s+|i (?:want|need) you to\s+|i'?d like you to\s+|"

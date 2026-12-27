@@ -6,6 +6,7 @@ from pathlib import Path
 import numpy as np
 
 from jarvis.config import Config
+from jarvis.voice import ears as vears
 from jarvis.voice import session as vsession
 from jarvis.win import governor
 
@@ -127,6 +128,7 @@ class FakeMouth:
 class FakeEars:
     def __init__(self):
         self.cancelled = 0
+        self.now = self.heard = vears.Listening("wake word")
 
     def cancel(self):
         self.cancelled += 1

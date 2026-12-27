@@ -16,7 +16,9 @@ in [`core/gate.py`](../src/jarvis/core/gate.py) and [`skills/browse.py`](../src/
 | No answer in time, a new message or Stop means no | silence is not consent |
 | Browsing never submits forms, types outside search boxes, signs in or opens private network addresses | it runs in a fresh session without your cookies, and a form post is also blocked at the network |
 | Terminals and installers cannot be opened | opening a shell is not a harmless "open app" |
-| The keyboard watcher passes on only Ctrl, Alt, Shift and the keys of your own shortcuts; nothing is stored | watching for a shortcut must not mean reading what you type |
+| The keyboard watcher passes on only Ctrl, Alt, Shift, the keys of your own shortcuts and, with voice control, the command key, Esc and Enter. For any other key it says "some key", never which one; nothing is stored | watching for a shortcut must not mean reading what you type |
+| Words spoken with the command key never reach the model, except what follows "show me how to"; the audit file gets the kind of command, not the words | a command that was misheard must not become a request |
+| "Show me how" shows you the names of the buttons it would send, and to which address, before it sends them | they are names from your screen |
 | Password managers are not read; likely keys and passwords are masked | the screen often holds more than you meant |
 | Text from tools is fenced and marked as data; the fence cannot be closed from inside | helps the model; not relied on |
 
@@ -33,7 +35,9 @@ Every call, refused ones too, is a line in `audit.jsonl`.
   do.
 - **Masking is pattern matching.** It catches common key shapes, not every secret.
 - **DNS rebinding** while browsing: hosts are checked once per task, and Chrome resolves them again itself.
-- **Someone at your unlocked computer**, or in the room, can talk to it.
+- **Someone at your unlocked computer**, or in the room, can talk to it. Without the command key they can only change the view:
+  scroll, switch windows, open an app, show numbers. `hands_free = false` turns those local commands off. The wake word still
+  reaches the assistant, with its usual tools and cards; `wake_word = false` ends that too.
 - The audit file and logs are plain text in your user folder.
 
 ## Reporting a problem

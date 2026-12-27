@@ -21,7 +21,8 @@ log = logging.getLogger("desk.body")
 
 # state -> frames per second (what each state looks like: theme.draw_mark)
 FPS = {"idle": 1, "listening": 24, "thinking": 24, "speaking": 24, "working": 24, "waiting": 1, "error": 1, "sleep": 1}
-VOICE_STATE = {"listening": "listening", "transcribing": "listening", "waiting": "thinking", "speaking": "speaking"}
+VOICE_STATE = {"listening": "listening", "command": "listening", "transcribing": "listening", "waiting": "thinking",
+               "speaking": "speaking"}
 
 
 def body_state(*, ok: bool, voice_phase: str, busy: bool, working: bool, card_waiting: bool,

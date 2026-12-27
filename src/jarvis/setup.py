@@ -6,6 +6,7 @@ import getpass
 import json
 import re
 import sys
+import threading
 from pathlib import Path
 
 import httpx
@@ -104,7 +105,47 @@ def pick_provider(home: Path) -> config.Provider | None:
     return p
 
 
-def to_toml(providers: list[config.Provider], a: config.Assistant, v: config.VoiceCfg) -> str:
+KEYS = (("Right Ctrl", "RightCtrl"), ("Right Shift", "RightShift"),
+        ("the Copilot key (then it no longer opens Copilot)", "Copilot"),
+        ("Insert", "Insert"), ("Pause", "Pause"), ("F13", "F13"), ("F14", "F14"), ("F15", "F15"))
+
+
+def seen(key: str, secs: float = 15) -> bool:
+    """Is this key really on the keyboard? Watches for that one key only."""
+    from .win.hotkeys import HOLD_KEYS
+    from .win.keywatch import Watcher
+    pressed = threading.Event()
+    watcher = Watcher({HOLD_KEYS[key]}, lambda vk, down, injected, age: pressed.set())
+    watcher.start()
+    try:
+        return watcher.ready.wait(secs) and pressed.wait(secs)
+    finally:
+        watcher.stop()
+
+
+def pick_control(voice: bool = True) -> config.ControlCfg:
+    print("\nVoice control: hold a key and say \"scroll down\", \"switch to Notepad\", \"show numbers\". It is understood")
+    print("on this computer, never pays, sends or deletes files, and Ctrl+Alt+Backspace stops it. Commands are in English.")
+    if not voice:
+        print("Without a microphone you type the command in the panel, with > in front.")
+    if not yes("Use it?"):
+        return config.ControlCfg(enabled=False)
+    if not voice:
+        return config.ControlCfg()
+    while True:
+        label, key = KEYS[choose("Which key do you want to hold?", [k[0] for k in KEYS])]
+        print(f"Press {label.split(' (')[0]} once now...", end=" ", flush=True)
+        if seen(key):
+            print("seen.")
+            return config.ControlCfg(key=key)
+        print("I did not see it. Some keyboards lack this key or send something else.")
+        if yes("Keep it anyway?", False):
+            return config.ControlCfg(key=key)
+
+
+def to_toml(providers: list[config.Provider], a: config.Assistant, v: config.VoiceCfg,
+            c: config.ControlCfg | None = None) -> str:
+    c = c or config.ControlCfg()
     def s(x) -> str:
         return json.dumps(x, ensure_ascii=False)
     out = [f"# {brand.APP} settings. Everything you can change: docs/configuration.md. Restart the app after a change.\n",
@@ -116,7 +157,8 @@ def to_toml(providers: list[config.Provider], a: config.Assistant, v: config.Voi
             out.append(f"api_key_env = {s(p.api_key_env)}   # the key itself is in .env")
         out.append(f"timeout = {p.timeout:g}\n")
     out += ["[voice]", f"enabled = {s(v.enabled)}", f"wake_word = {s(v.wake_word)}",
-            f"tts = {s(v.tts)}                 # auto | kokoro | windows | openai\n"]
+            f"tts = {s(v.tts)}                 # auto | kokoro | windows | openai\n",
+            "[control]                    # voice control", f"enabled = {s(c.enabled)}", f"key = {s(c.key)}\n"]
     return "\n".join(out)
 
 
@@ -151,7 +193,8 @@ def main() -> int:
                 print()
             except Exception as e:  # noqa: BLE001  speech still works with the Windows voice
                 print(f"\nThe download failed ({e}). Using the Windows voice for now; run setup again to retry.")
-    text = to_toml(providers, config.Assistant(home=city, units=units), config.VoiceCfg(enabled=voice, tts=tts))
+    control = pick_control(voice)
+    text = to_toml(providers, config.Assistant(home=city, units=units), config.VoiceCfg(enabled=voice, tts=tts), control)
     if path.exists():
         path.replace(home / "config.old.toml")
     path.write_text(text, encoding="utf-8", newline="\n")

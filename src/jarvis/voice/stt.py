@@ -39,11 +39,25 @@ class Whisper:
         self.lock = threading.Lock()                                      # one call at a time on the model
         self.transcribe(np.zeros(RATE // 2, dtype=np.float32))           # the first run is slow: take it now
 
-    def transcribe(self, audio: np.ndarray, wake_head: bool = False) -> str:
+    def command(self, audio: np.ndarray, vocab: str) -> str:
+        """A voice command: always in English, whatever language you talk to the assistant in. vocab: the commands and
+        the names on your screen, so they are spelled right. It stays in this model."""
+        return self.transcribe(audio, prompt=vocab, language="en")
+
+    def warm(self) -> None:
+        """An idle GPU slows down within 2 s and the next recognition takes twice as long: keep it awake while you talk."""
+        if self.on_gpu and self.lock.acquire(blocking=False):
+            try:
+                list(self.model.transcribe(np.zeros(RATE // 2, dtype=np.float32), language=self.language, beam_size=1,
+                                           without_timestamps=True, max_new_tokens=1)[0])
+            finally:
+                self.lock.release()
+
+    def transcribe(self, audio: np.ndarray, wake_head: bool = False, prompt: str = "", language: str = "") -> str:
         """wake_head: the clip opens with the tail of the wake phrase, which is cut off here."""
         with self.lock:
-            segs, _ = self.model.transcribe(audio, language=self.language, beam_size=1, vad_filter=False,
-                                            word_timestamps=wake_head, initial_prompt=self.prompt,
+            segs, _ = self.model.transcribe(audio, language=language or self.language, beam_size=1, vad_filter=False,
+                                            word_timestamps=wake_head, initial_prompt=prompt or self.prompt,
                                             condition_on_previous_text=False)
             segs = [s for s in segs if s.no_speech_prob < 0.6]           # segments decode lazily: inside the lock
         if wake_head:
@@ -78,10 +92,17 @@ class RemoteStt:
         self.language, self.name, self.http = language, name, httpx.Client(timeout=30)
         self.where = f"{model} at {httpx.URL(url).host}"
 
-    def transcribe(self, audio: np.ndarray, wake_head: bool = False) -> str:
+    def warm(self) -> None:
+        pass
+
+    def command(self, audio: np.ndarray, vocab: str) -> str:
+        """vocab holds names from your screen: it is not sent."""
+        return self.transcribe(audio, language="en")
+
+    def transcribe(self, audio: np.ndarray, wake_head: bool = False, language: str = "") -> str:
         r = self.http.post(self.url, headers={"Authorization": f"Bearer {self.key}"} if self.key else {},
                            files={"file": ("speech.wav", to_wav(audio), "audio/wav")},
-                           data={"model": self.model, "language": self.language, "response_format": "json"})
+                           data={"model": self.model, "language": language or self.language, "response_format": "json"})
         r.raise_for_status()
         text = str(r.json().get("text", "")).strip()
         if wake_head:                                       # no word times here: the first word counts as the head

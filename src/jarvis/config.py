@@ -71,6 +71,7 @@ class VoiceCfg:
     api_key_env: str = ""
     stt_model: str = "whisper-1"
     tts_model: str = "tts-1"
+    quiet_while: tuple[str, ...] = ()    # programs, like "dictate.exe": while one of them records, do not listen
     keep_clips: bool = False         # keep near misses and false wakes as local WAV files, to tune the wake word
 
 
@@ -84,6 +85,14 @@ class ToolsCfg:
     search_key_env: str = "TAVILY_API_KEY"
     searxng_url: str = ""
     browser: str = "auto"                # auto | chrome | msedge
+
+
+@dataclass(frozen=True)
+class ControlCfg:
+    enabled: bool = True                 # the one switch for voice control
+    key: str = "RightCtrl"               # hold it and say a command
+    hands_free: bool = True              # harmless commands also after the wake word, without the key
+    stop_key: str = "ctrl+alt+backspace"
 
 
 @dataclass(frozen=True)
@@ -103,6 +112,7 @@ class Config:
     assistant: Assistant = Assistant()
     voice: VoiceCfg = VoiceCfg()
     tools: ToolsCfg = ToolsCfg()
+    control: ControlCfg = ControlCfg()
     mcp: tuple[McpServer, ...] = ()
     env: dict = field(default_factory=dict, repr=False)      # .env plus the process environment; never logged
 
@@ -112,7 +122,8 @@ class Config:
 
 CHOICES = {("assistant", "units"): ("metric", "imperial"), ("assistant", "theme"): ("dark", "light", "auto"),
            ("voice", "stt"): ("whisper", "openai"), ("voice", "tts"): ("auto", "kokoro", "windows", "openai"),
-           ("tools", "search"): ("duckduckgo", "tavily", "searxng"), ("tools", "browser"): ("auto", "chrome", "msedge")}
+           ("tools", "search"): ("duckduckgo", "tavily", "searxng"), ("tools", "browser"): ("auto", "chrome", "msedge"),
+           ("control", "key"): ("RightCtrl", "RightShift", "Copilot", "F13", "F14", "F15", "Pause", "Insert")}
 
 
 def read_env(path: Path) -> dict:
@@ -158,7 +169,7 @@ def _build(cls, raw: dict, where: str):
 
 
 def parse(raw: dict, home: Path, env: dict | None = None) -> Config:
-    if unknown := sorted(set(raw) - {"assistant", "providers", "voice", "tools", "mcp"}):
+    if unknown := sorted(set(raw) - {"assistant", "providers", "voice", "control", "tools", "mcp"}):
         raise ConfigError(f"unknown section: {', '.join(unknown)}")
     rows = raw.get("providers", [])
     if not isinstance(rows, list):
@@ -180,6 +191,7 @@ def parse(raw: dict, home: Path, env: dict | None = None) -> Config:
         servers.append(s)
     return Config(home=home, providers=providers, assistant=_build(Assistant, raw.get("assistant", {}), "assistant"),
                   voice=_build(VoiceCfg, raw.get("voice", {}), "voice"),
+                  control=_build(ControlCfg, raw.get("control", {}), "control"),
                   tools=_build(ToolsCfg, raw.get("tools", {}), "tools"), mcp=tuple(servers), env=env or {})
 
 

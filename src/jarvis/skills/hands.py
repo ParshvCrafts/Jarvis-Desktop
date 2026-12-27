@@ -135,13 +135,17 @@ POWERSHELL = str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / r"System32\
 
 
 def exe_of(pid: int) -> str:
+    return Path(exe_path(pid)).name.lower()
+
+
+def exe_path(pid: int) -> str:
     h = kernel32.OpenProcess(0x1000, False, pid)                # PROCESS_QUERY_LIMITED_INFORMATION
     if not h:
         return ""
     try:
         buf, size = ctypes.create_unicode_buffer(520), wintypes.DWORD(520)
         ok = kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size))
-        return Path(buf.value).name.lower() if ok else ""
+        return buf.value if ok else ""
     finally:
         kernel32.CloseHandle(h)
 

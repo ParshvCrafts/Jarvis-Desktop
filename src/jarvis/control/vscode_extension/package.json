@@ -1,0 +1,19 @@
+{
+  "name": "jarvis-voice",
+  "displayName": "Jarvis Voice",
+  "description": "Lets the assistant on this computer move, select and edit in the file you are looking at.",
+  "version": "0.2.0",
+  "publisher": "jarvis-local",
+  "private": true,
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Other"],
+  "extensionKind": ["ui"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {
+    "keybindings": [
+      { "command": "jarvisVoice.typing", "key": "f19", "when": "editorTextFocus && !inOutput", "args": "file" },
+      { "command": "jarvisVoice.typing", "key": "f19", "when": "!terminalFocus && (!editorTextFocus || inOutput)", "args": "other" }]
+  },
+  "capabilities": { "untrustedWorkspaces": { "supported": true }, "virtualWorkspaces": true }
+}
