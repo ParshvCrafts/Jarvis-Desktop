@@ -213,8 +213,8 @@ class Client:
         def read() -> None:
             """Reads on its own thread: a blocked socket read cannot be interrupted, but it can be abandoned."""
             try:
-                with self.http.stream("POST", p.base_url.rstrip("/") + "/chat/completions", json=body,
-                                      headers=headers) as r:
+                with self.http.stream("POST", p.base_url.rstrip("/") + "/chat/completions", json=body, headers=headers,
+                                      timeout=httpx.Timeout(max(p.timeout, STREAM_GAP_S), connect=8.0)) as r:
                     if r.status_code != 200:
                         r.read()
                         box.put(_Refused(explain(p, r.status_code, r.text), kind_of(r.status_code, r.text, bool(tools)),

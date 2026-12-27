@@ -1,6 +1,7 @@
 import threading
 import time
 
+import httpx
 import pytest
 from conftest import tool_call
 
@@ -147,3 +148,17 @@ def test_stop_ends_the_wait_for_a_rate_limit(model, tmp_path):
     with pytest.raises(Cancelled):
         client(tmp_path, model).chat(MSG, cancel=cancel)
     assert time.monotonic() - t < 5
+
+
+def test_a_slow_model_gets_the_whole_timeout_you_set(model, tmp_path):
+    """The connection must not give up before the provider's own timeout does."""
+    seen = []
+
+    class Http(httpx.Client):
+        def stream(self, *a, timeout=None, **kw):
+            seen.append(timeout.read)
+            return super().stream(*a, timeout=timeout, **kw)
+    model.script = [[{"content": "hi"}]] * 2
+    for secs, least in ((180, 180), (5, 60)):              # never shorter than a pause inside an answer may be
+        Client(Config(tmp_path, (Provider("p", model.url, "m", timeout=secs),)), http=Http()).complete("s", "u")
+        assert seen[-1] == least

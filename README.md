@@ -108,7 +108,9 @@ Version 0.1, a young project. What has been checked, on one laptop (Core i9-1490
 - `scripts/model_check.py` asks for eight things and checks which tool the model picks. Groq (`gpt-oss-120b`) and an
   OpenRouter free model got every request right that their free limits let through: 6 of 8 each, the other 2 were refused
   for the rate limit. If you use a free tier, add a second provider.
-- A fresh clone installed in about 3 minutes, and `jarvis setup` finished against Ollama with `qwen3:8b`.
+- Ollama with `qwen3:8b` on the CPU alone: 6 of 8. It once read the window's title instead of its text, and it had no steps
+  for "show me how" after 110 s. Answers took 36 to 129 s, so for daily use a local model needs a GPU.
+- A fresh clone installed in about 3 minutes, and `jarvis setup` finished against that model.
 - Voice control: the grammar, the rules about what is never pressed, Stop and the windows on screen are covered by tests.
 
 Not checked yet: the command key on other keyboards, the GPU set-up in this repository, languages other than English for the
