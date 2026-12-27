@@ -16,6 +16,7 @@ in [`core/gate.py`](../src/jarvis/core/gate.py) and [`skills/browse.py`](../src/
 | No answer in time, a new message or Stop means no | silence is not consent |
 | Browsing never submits forms, types outside search boxes, signs in or opens private network addresses | it runs in a fresh session without your cookies, and a form post is also blocked at the network |
 | Terminals and installers cannot be opened | opening a shell is not a harmless "open app" |
+| The keyboard watcher passes on only Ctrl, Alt, Shift and the keys of your own shortcuts; nothing is stored | watching for a shortcut must not mean reading what you type |
 | Password managers are not read; likely keys and passwords are masked | the screen often holds more than you meant |
 | Text from tools is fenced and marked as data; the fence cannot be closed from inside | helps the model; not relied on |
 
