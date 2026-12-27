@@ -1,5 +1,5 @@
-"""Do shortcuts arrive, and do keys stay quick, while this program is busy? Presses F24, which means nothing, for real, so run
-it when you are not typing; it stops if you touch the laptop. Takes about 10 seconds.
+"""Do shortcuts arrive, and do keys stay quick, while this program is busy? Presses F24, which means nothing, for real:
+run it when you are not typing. It stops if you touch the laptop. Takes about 10 seconds.
 
     python scripts/keys_check.py"""
 from __future__ import annotations
