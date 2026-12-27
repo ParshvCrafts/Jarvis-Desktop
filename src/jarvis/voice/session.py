@@ -36,6 +36,7 @@ class Voice:
         self.yielding = yielding                                      # another app is recording: hear nothing
         self.on_command: Callable = lambda text, turn: None           # the words said with the command key
         self.command_vocab: Callable[[], str] = lambda: ""            # what those words may be, for their spelling
+        self.void: Listening | None = None                            # a command that turned out to be a shortcut
         self.commanding = False
         self.warming = threading.Lock()                               # one warm-up loop at a time
         self.phase, self.why_off = "loading", ""
@@ -209,6 +210,7 @@ class Voice:
     def command_cancel(self) -> None:
         if self.phase == "command":
             self.ears.cancel()
+            self.void = self.ears.now                                 # a shortcut: a question before it still counts
             self.commanding = False
             self._set("ready")
 
@@ -316,7 +318,8 @@ class Voice:
 
     def _newer(self, about: Listening) -> bool:
         """You pressed the command key since: that one counts, and what came before must not touch it."""
-        return self.ears.now is not about and self.ears.now.why == COMMAND
+        now = self.ears.now
+        return now is not about and now.why == COMMAND and now is not self.void
 
     def _heard(self, audio: np.ndarray, by_silence: bool = False) -> None:
         engine, mouth = self.stt, self.mouth                          # this turn keeps its own references

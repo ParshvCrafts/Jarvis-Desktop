@@ -1,4 +1,4 @@
-"""The client side of the VS Code extension, over a real named pipe. The extension itself: scripts/vscode_live.py."""
+"""The client side of the VS Code extension, over a real named pipe."""
 import json
 import os
 import threading
@@ -39,7 +39,13 @@ def server(name, answer):
     return got
 
 
-def test_a_message_and_its_answer_travel_over_a_real_pipe():
+@pytest.fixture
+def played_here(monkeypatch):
+    """These tests play VS Code themselves."""
+    monkeypatch.setattr(vscode, "EXE", vscode.exe_of(os.getpid()))
+
+
+def test_a_message_and_its_answer_travel_over_a_real_pipe(played_here):
     name = f"jarvis-vscode-test{os.getpid()}"
     got = server(name, {"state": "done", "text": "caf\u00e9"})
     assert vscode.PIPES + name in vscode.pipes()
@@ -47,7 +53,7 @@ def test_a_message_and_its_answer_travel_over_a_real_pipe():
     assert got == [{"do": "find", "words": "caf\u00e9"}]
 
 
-def test_a_window_that_took_the_message_but_is_stuck_is_not_called_a_failure():
+def test_a_window_that_took_the_message_but_is_stuck_is_not_called_a_failure(played_here):
     name = f"jarvis-vscode-stuck{os.getpid()}"
     server(name, None)
     assert vscode.ask(vscode.PIPES + name, {"do": "save"}, 0.3) is None
@@ -155,3 +161,19 @@ def test_the_extension_is_packed_whole(tmp_path):
         manifest = xml.dom.minidom.parseString(z.read("extension.vsixmanifest"))
     assert {"extension/" + m["main"].removeprefix("./"), "extension/text.js", "[Content_Types].xml"} <= names
     assert manifest.getElementsByTagName("Identity")[0].getAttribute("Version") == m["version"]
+
+
+def test_a_pipe_of_another_program_gets_nothing():
+    import threading
+    from multiprocessing.connection import Listener
+    name = r"\\.\pipe\jarvis-vscode-test-not-vs-code"
+    got = []
+    with Listener(name, "AF_PIPE") as fake:
+        def serve():
+            try:
+                got.append(fake.accept().recv_bytes())
+            except (OSError, EOFError):
+                pass
+        threading.Thread(target=serve, daemon=True).start()
+        assert vscode.ask(name, {"do": "here"}, 2) == {"state": "elsewhere"}
+    assert got == []

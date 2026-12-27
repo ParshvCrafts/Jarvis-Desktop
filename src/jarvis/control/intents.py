@@ -352,6 +352,13 @@ def parse_all(text: str) -> list[Cmd] | Miss:
     if isinstance(whole, Cmd) and whole.verb == "guide":  # "how to copy and paste" is one question
         return [whole]
     parts = [p for p in NEXT_STEP.split(said) if p.strip()]
+    # "find copy and paste": words you look for, not a second command. With "then" it is one
+    joins = NEXT_STEP.findall(said)
+    if len(parts) > 1 and len(joins) == len(parts) - 1 and any(
+            j.split()[-1:] == ["and"] and re.fullmatch(r"(?:copy|cut|paste)\W*", b, re.I)
+            and isinstance(first := parse(a), Cmd) and first.verb in ("find", "web", "edit")
+            for a, j, b in zip(parts, joins, parts[1:], strict=False)):
+        return whole if isinstance(whole, Miss) else [whole]
     if len(parts) > 1 and not FIX_LOOSE.search(said) and not LITERAL.match(said):
         steps = [parse(p) if number(_tidy(p)) is None else Miss("a number alone") for p in parts]
         if any(isinstance(s, Cmd) and s.verb == "stop" for s in steps):

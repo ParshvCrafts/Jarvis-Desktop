@@ -21,9 +21,9 @@ voice run on your computer. Only the conversation goes to the model you choose, 
 - **Sees what you see, when you ask.** "Explain this error" reads the text of the window in front through Windows'
   accessibility interface. No screenshots; password managers are refused and obvious keys are masked.
 - **Takes voice commands for any window.** Hold Right Ctrl and say "switch to Notepad", "show numbers", "replace loss with
-  accuracy" or "show me how to freeze the top row". These run on your computer without a model, never press a button that
-  says pay, send or delete, and Ctrl+Alt+Backspace stops everything. The key is a setting, and one switch turns it off:
-  [docs/voice-control.md](docs/voice-control.md).
+  accuracy" or "show me how to freeze the top row". Fixed patterns on your computer understand them; only "show me how" asks
+  your model. It never presses a button that says pay, send or delete, and Ctrl+Alt+Backspace stops everything. The key is
+  a setting, and one switch turns it all off: [docs/voice-control.md](docs/voice-control.md).
 - **Looks things up.** Weather, time zones, web search, and a browser it drives step by step while you watch.
 - **Plugs into MCP servers.** Any [Model Context Protocol](https://modelcontextprotocol.io) server adds its tools, and
   each one asks before every use unless you trust it.

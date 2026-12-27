@@ -18,6 +18,7 @@ class Api:
     def foreground(self): return self.fg
     def hung(self, h): return False
     def ours(self, h): return h == 99
+    def same_app(self, a, b): return False
     def bring_forward(self, h): self.did.append(h); self.fg = h
 
 
@@ -179,17 +180,17 @@ def test_while_another_app_records_the_key_does_not_listen(rig):
 
 
 def test_a_typed_command_works_from_its_own_panel(rig):
-    rig.api.fg = 999                                       # the panel, which is never in the window list
+    rig.api.fg = 99                                        # the panel, which is never in the window list
     rig.c.typed("show numbers")
     assert rig.api.did == [1] and rig.screen.marks           # your window gets the focus back first
-    rig.api.fg = 999
+    rig.api.fg = 99
     rig.c.typed("find training loss")
     assert rig.c.code.did[-1][1]["words"] == "training loss"
 
 
 def test_no_window_and_a_crash_are_said_plainly(rig):
     rig.api.wins = []
-    assert rig.say("scroll down") == ("no", "No window is open.")
+    assert rig.say("scroll down") == ("no", "No window is in front.")
     rig.api.wins = list(W)
     rig.uia.scroll = lambda *a: 1 / 0
     assert rig.say("scroll down")[0] == "no" and "ZeroDivisionError" in rig.screen.said[-1][1]
@@ -521,3 +522,33 @@ def test_hands_free_can_be_switched_off_alone(rig):
     rig.c.hands_free = False
     assert rig.c.asked("scroll down") is None and rig.uia.did == []
     assert rig.say("scroll down")[0] == "done"
+
+
+@pytest.mark.parametrize("text", ["show numbers", "find bank", "scroll down", "next tab", "click copy", "select all", "copy",
+                                  "where is the search box", "replace a with b", "undo that", "show me how to export"])
+def test_inside_a_password_manager_nothing_is_read_or_done(rig, text):
+    for exe, title in (("KeePass.exe", "Database"), ("keeperpasswordmanager.exe", "Vault"), ("chrome.exe", "Bitwarden - Google Chrome")):
+        rig.api.wins = [dict(W[2], exe=exe, title=title)]
+        rig.uia.targets = lambda *a: pytest.fail("read")
+        assert rig.say(text)[0] == "no" and rig.uia.did == []
+        assert rig.c.asked("where is refresh") is None
+
+
+def test_on_the_desktop_nothing_acts_on_the_window_behind(rig, pressed):
+    rig.api.fg = 555
+    for text in ("paste", "scroll down", "next tab", "delete that"):
+        assert rig.say(text) == ("no", "No window is in front.")
+    assert rig.api.did == [] and rig.uia.did == [] and pressed == []
+
+
+def test_after_the_wake_word_a_list_item_asks_too(rig):
+    rig.uia.found = [Target("list item", "Speakers", (0, 0, 9, 9), frozenset({"select"}), n=1)]
+    rig.c.asked("show numbers").then()
+    rig.voice.hear("one")
+    assert rig.uia.did == [] and rig.screen.said[-1][0] == "ask"
+
+
+@pytest.mark.parametrize("w", [{"exe": "wsl.exe"}, {"exe": "python3.13.exe"}, {"exe": "tool.exe", "console": True}])
+def test_a_console_of_any_program_gets_no_key(rig, pressed, w):
+    rig.api.wins = [{**W[2], "title": "x", **w}]
+    assert rig.say("paste")[0] == "no" and pressed == []

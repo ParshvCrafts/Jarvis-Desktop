@@ -58,9 +58,13 @@ def make(tmp_path, monkeypatch):
     watched, apps = [], []
 
     class Watch:
-        def __init__(self, wanted, *a, **k): self.wanted = set(wanted); watched.append(self)
+        def __init__(self, wanted, on_key, *a, **k):
+            self.wanted, self.on_key = set(wanted), on_key
+            watched.append(self)
+
         def start(self): pass
         def stop(self): self.wanted = set()
+
     real = hotkeys.Hotkeys.watcher
     monkeypatch.setattr(hotkeys.Hotkeys, "watcher", lambda self, *a, **k: real(self, *a, **{**k, "make": Watch}))
 
@@ -98,12 +102,26 @@ def test_the_tray_switch_frees_the_stop_key_and_a_taken_one_keeps_it_off(make):
     assert not app.control.on and other.start()
     try:
         app.set_control(True)
-        assert not app.control.on and wait(lambda: "another program uses" in app.panel.transcript())
+        assert not app.control.on and "another program uses" in app.panel.transcript()
+        assert not app.tray.toggles["Voice control"].isChecked() and app.prefs.get("voice_control") is True
     finally:
         other.close()
 
 
+def test_typing_ends_a_command_even_without_a_microphone(make):
+    from jarvis.win.keywatch import OTHER
+    app = make()
+    app.set_control(True)
+    turn = app.turns.begin()
+    assert 0x1B in make.watched[-1].wanted
+    make.watched[-1].on_key(OTHER, True, False, 0.0)
+    assert not turn.live
+
+
 def test_a_typed_command_never_reaches_the_model_on_or_off(make, model):
+    off = make(model.url, control={"enabled": False})
+    off.typed("> scroll down")
+    assert "off in the settings" in off.panel.transcript()
     app = make(model.url)
     app.typed("> scroll down")
     assert "Voice control is off" in app.panel.transcript()

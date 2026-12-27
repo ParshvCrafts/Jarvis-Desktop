@@ -385,6 +385,8 @@ class Ears:
         """What you say to the other app is neither kept nor checked."""
         with self.lock:
             cut_off, self.state, self.buf = self.state != "idle", "idle", []
+            if cut_off:
+                self.heard = self.now                                  # it is over: what follows is about this one
         self.ring.clear()
         self.since_end, self.cand, self.attempt = [], None, 0.0
         self.wake.reset()

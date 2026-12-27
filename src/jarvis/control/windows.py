@@ -112,6 +112,7 @@ class Win32:
         self.u.MonitorFromWindow.argtypes = [wintypes.HWND, wintypes.DWORD]
         self.u.GetMonitorInfoW.argtypes = [wintypes.HMONITOR, ctypes.c_void_p]
         self.u.SetWindowPos.argtypes = [wintypes.HWND, wintypes.HWND] + [ctypes.c_int] * 4 + [wintypes.UINT]
+        self.u.GetClassNameW.argtypes = [wintypes.HWND, wintypes.LPWSTR, ctypes.c_int]
         self.u.GetWindowLongW.argtypes = [wintypes.HWND, ctypes.c_int]
         for fn in ("IsHungAppWindow", "IsZoomed", "IsIconic", "IsWindow"):
             getattr(self.u, fn).argtypes = [wintypes.HWND]
@@ -121,14 +122,15 @@ class Win32:
     def windows(self) -> list[dict]:
         """Your app windows, front to back: no tool windows, no suspended Store apps, not this app's own."""
         from ..skills import hands
-        out = []
+        out, kind = [], ctypes.create_unicode_buffer(64)
         for w in hands.windows():
             cloaked, pid = wintypes.DWORD(), wintypes.DWORD()
             self.dwm.DwmGetWindowAttribute(w["hwnd"], 14, ctypes.byref(cloaked), 4)
             self.u.GetWindowThreadProcessId(wintypes.HWND(w["hwnd"]), ctypes.byref(pid))
             tool = self.u.GetWindowLongW(w["hwnd"], -20) & 0x80             # WS_EX_TOOLWINDOW
             if not cloaked.value and not tool and pid.value != os.getpid() and w["title"] != "Program Manager":
-                out.append({**w, "app": described(hands.exe_path(pid.value))})
+                self.u.GetClassNameW(w["hwnd"], kind, 64)
+                out.append({**w, "app": described(hands.exe_path(pid.value)), "console": kind.value == "ConsoleWindowClass"})
         return out
 
     def foreground(self) -> int:
@@ -202,10 +204,16 @@ class Windows:
         return self.api.windows()
 
     def target(self) -> dict | None:
-        """The window you are working in: the one in front, or the next one down while the assistant's panel is in front."""
+        """The window you are working in: the one in front, or the next one down while the assistant's panel is in front. A
+        menu can be a window of its own: then its app's window. None when you are in none of them, as on the desktop."""
         wins = [w for w in self.list() if not w["min"]]
         fg = self.api.foreground()
-        return next((w for w in wins if w["hwnd"] == fg), wins[0] if wins else None)
+        if here := next((w for w in wins if w["hwnd"] == fg), None):
+            return here
+        if self.api.ours(fg):
+            return wins[0] if wins else None
+        # the desktop and the taskbar belong to the same program as folder windows
+        return next((w for w in wins if w["exe"].lower() != "explorer.exe" and self.api.same_app(w["hwnd"], fg)), None)
 
     def label(self, w: dict) -> str:
         from ..skills.hands import clean

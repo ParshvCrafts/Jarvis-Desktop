@@ -1,5 +1,6 @@
 """From the held key to a receipt: listen, understand one command, do it inside its turn, say what was
-seen. Words spoken with the key never reach the model: a command that is not understood ends here."""
+seen. Words spoken with the key never reach the model, except what follows "show me how to": a command that is not
+understood ends here."""
 from __future__ import annotations
 
 import logging
@@ -15,7 +16,7 @@ from ..skills.fastpath import Quiet
 from ..skills.hands import ALIASES, BROWSERS, match_app, norm
 from . import intents, keys
 from .turns import Stopped, Turn, Turns
-from .uia import FOCUSES, NEVER_IN, SELECTS, TERMINALS, by_name, verdict
+from .uia import FOCUSES, NEVER_IN, TERMINALS, by_name, ident, verdict
 from .vscode import VSCode
 from .windows import Receipt, Windows, app_name, match_windows, names_of
 
@@ -225,7 +226,8 @@ class Control:
         """The window you are in shows something with this name. Any trouble finding out means no."""
         try:
             w = self.windows.target()
-            return bool(w and by_name(self.uia.targets(w["hwnd"], w["rect"]), c.arg, c.how, loose=False))
+            return bool(w and not NEVER_IN.search(ident(w)) and
+                        by_name(self.uia.targets(w["hwnd"], w["rect"]), c.arg, c.how, loose=False))
         except Exception as e:  # noqa: BLE001  the model answers instead
             log.info("could not look for a name: %s", type(e).__name__)
             return False
@@ -249,7 +251,9 @@ class Control:
             except Stopped as e:
                 r = Receipt("no", "Stopped: you took over." if "took over" in str(e) else "Stopped")
             except NoWindow:
-                r = Receipt("no", "No window is open.")
+                r = Receipt("no", "No window is in front.")
+            except OffLimits:
+                r = Receipt("no", "I do nothing inside this window. It looks like a password manager or something similar.")
             except Exception as e:  # noqa: BLE001  you get an answer; the log gets no text, it may be yours
                 log.error("command failed: %s\n%s", type(e).__name__, "".join(traceback.format_tb(e.__traceback__)))
                 r = Receipt("no", f"That went wrong ({type(e).__name__}). Check the window before trying again.")
@@ -341,17 +345,20 @@ class Control:
         return Receipt("done", f"Opened {out['app']}") if out.get("verified") else \
             Receipt("unconfirmed", f"I started {out['app']}, but no window has shown up yet.")
 
-    def _here(self) -> dict:
+    def _here(self, reads: bool = True) -> dict:
+        """The window you are in. reads: the command looks into it or acts inside it."""
         w = self.windows.target()
         if w is None:
             raise NoWindow
+        if reads and NEVER_IN.search(ident(w)):
+            raise OffLimits
         return w
 
     def _move(self, c) -> Receipt:
-        return self.windows.move(self._here(), c.how, c.n)
+        return self.windows.move(self._here(reads=False), c.how, c.n)
 
     def _size(self, c) -> Receipt:
-        return self.windows.size(self._here(), c.how)
+        return self.windows.size(self._here(reads=False), c.how)
 
     def _scroll(self, c) -> Receipt:
         w = self._here()
@@ -412,7 +419,7 @@ class Control:
         if isinstance(got, Receipt):
             return got
         w, hits = got
-        self._offer("targets", hits, w["hwnd"], w["exe"] + " " + w["title"])
+        self._offer("targets", hits, w["hwnd"], ident(w))
         if len(hits) == 1:
             return self._pick(1)
         self.screen.labels([(t.n, t.rect) for t in hits], w["hwnd"])
@@ -430,7 +437,7 @@ class Control:
     def _guide(self, c) -> Receipt:
         """Points at one step after the other; you do them."""
         w = self._here()
-        if self.guide is None or NEVER_IN.search(w["exe"] + " " + w["title"]):
+        if self.guide is None:
             return Receipt("no", "I can't show you around in this app.")
         self._front(w)
         app = app_name(w) or "this app"
@@ -455,12 +462,12 @@ class Control:
     def _key(self, c) -> Receipt:
         """One of a short list of keys, into the window you are in."""
         w = self._here()
-        app, code = w["exe"] + " " + w["title"], self.code.is_front(w)
+        app, code = ident(w), self.code.is_front(w)
         chord, by_title = BROWSER.get(c.how, (None, False))
         name = CLIPBOARD.get(c.how, c.how)
         if chord is None and name not in ALLOWED:
             return Receipt("no", f"{name[0].upper()}{name[1:]} is one to press yourself.")
-        if NEVER_IN.search(app) or TERMINALS.search(app):
+        if TERMINALS.search(app):
             return Receipt("no", "I don't press keys in this app.")
         if chord is not None and w["exe"].lower() not in BROWSERS and not (code and c.how in ("close tab", "reopen tab")):
             return Receipt("no", "That works in a browser. Switch to one first.")
@@ -503,13 +510,13 @@ class Control:
         w = self._here()
         if self.code.is_front(w):
             return self._in_code("replace", words=c.arg, n=max(c.n, 0), every=c.n < 0, by=c.to)
-        return self.uia.edit(self._front(w), w["exe"] + " " + w["title"], c.arg, max(c.n, 0), c.to, c.n < 0)
+        return self.uia.edit(self._front(w), ident(w), c.arg, max(c.n, 0), c.to, c.n < 0)
 
     def _style(self, c) -> Receipt:
         w = self._here()
         if self.code.is_front(w):
             return self._in_code("style", how=c.how)
-        hwnd, app = self._front(w), w["exe"] + " " + w["title"]
+        hwnd, app = self._front(w), ident(w)
         r = self.uia.edit(hwnd, app, "", 0, STYLES[c.how])
         if r.text.startswith("Nothing is selected") and self.uia.unit(hwnd, "this", "word").state == "done":
             r = self.uia.edit(hwnd, app, "", 0, STYLES[c.how])
@@ -581,7 +588,7 @@ class Control:
             return Receipt("no", "That app is not answering.")
         if not found:
             return Receipt("no", "This window doesn't show me its controls.")
-        self._offer("targets", found, hwnd, w["exe"] + " " + w["title"])
+        self._offer("targets", found, hwnd, ident(w))
         self.screen.labels([(t.n, t.rect) for t in found], hwnd)
         return Receipt("done", "Hold {key} and say a number")
 
@@ -595,8 +602,9 @@ class Control:
         if self.windows.api.ours(self.windows.api.foreground()):       # you typed the number in the panel
             if w := next((w for w in self.windows.list() if w["hwnd"] == hwnd), None):
                 self.windows.switch(w)
-        if not self.by_key and not confirmed and verdict(item, app) == "go" and item.kind not in FOCUSES | SELECTS:
-            return Receipt("ask", f"Press {item.spoken}? Tap {{key}}.")        # anyone in the room can say a number
+        if not self.by_key and not confirmed and verdict(item, app) == "go" and item.kind not in FOCUSES | {"tab"}:
+            # anyone in the room can say a number, and a list item can be a setting
+            return Receipt("ask", f"Press {item.spoken}? Tap {{key}}.")
         return self.uia.act(item, hwnd, app, confirmed)
 
     def _ask(self, work: Callable[[], Receipt]) -> None:
@@ -627,5 +635,9 @@ class Control:
 
 
 class NoWindow(Exception):
-    """Nothing is open to work in."""
+    """You are in no window."""
+
+
+class OffLimits(Exception):
+    """You are in a window that is never read or touched."""
 

@@ -1,7 +1,8 @@
 # Voice control
 
 Hold the command key (Right Ctrl unless you chose another), say what you want, let go. Recognition runs on your computer with
-the default settings, and the words never go to the model. Commands are in English.
+the default settings, and the words never go to the model, with one exception: what you want to be shown after "show me how to".
+Commands are in English.
 
 | Say | What happens |
 |---|---|
@@ -27,16 +28,18 @@ command too. Voice control does not start when it cannot have its stop key.
 ## What it never does
 
 - It never presses a button or link whose name says that it pays, sends, deletes, installs or signs in. Those are for your hand.
-  The list of such words is English. In an app in another language those buttons ask first, like any other button.
+  The list of such words is English. In an app in another language those buttons ask first, like any other button,
+  but links open.
 - It never presses Enter or Delete, closes a window with Alt+F4, or uses the Windows key.
-- It never presses keys in a terminal, and it does nothing in password managers.
-- Other buttons ask first: tap the command key within ten seconds to say yes. Links, tabs, lists and menus open at once.
+- It never presses keys in a terminal it recognises, and it reads and does nothing inside password managers.
+- Other buttons ask first: tap the command key within ten seconds to say yes. Links, tabs, lists and menus open at once. After the wake
+  word, only tabs do.
 - After the wake word, without the key, only commands that change the view work. A video or another person can say those words
   too.
 
 ## "Show me how"
 
-Your own model works out the steps. It does that better when it knows which buttons the window has, so a card lists their names
+Your own model works out the steps, so it gets what you asked for and the name of the app. It does that better when it knows which buttons the window has, so a card lists their names
 and the address they would go to. If you say no, it tries without them. It only points; you click.
 
 ## VS Code
@@ -48,7 +51,8 @@ Go to a line, find, rename, select a function, open a file by name and more need
 .venv\Scripts\jarvis vscode --remove
 ```
 
-It listens on a named pipe on this computer that only your Windows user can reach, and it knows a fixed list of actions.
+It listens on a named pipe on this computer that only your Windows user can reach, and it knows a fixed list of actions. The
+app checks that VS Code itself is at the other end.
 
 ## Turning it off
 

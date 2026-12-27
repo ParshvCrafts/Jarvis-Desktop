@@ -18,6 +18,7 @@ from dataclasses import dataclass, field, replace
 
 import comtypes.client  # here, so COM starts on the importing (main) thread first
 
+from ..skills.screen import NEVER
 from . import keys
 from .turns import Stopped, Turns
 from .windows import Receipt
@@ -47,15 +48,17 @@ BIG_BACK, SMALL_BACK = 0, 1
 
 # You do these yourself: they reach other people, spend money, destroy something or change access.
 NEVER_PRESS = re.compile(
-    r"\b(send|submit|post|publish|tweet|reply|share|invite|pay|buy|purchase|order|checkout|check out|subscribe|donate|"
-    r"transfer|withdraw|delete|remove|erase|discard|trash|format|uninstall|reset|empty|sign ?out|log ?out|sign ?in|log ?in|"
+    r"\b(sends?|submits?|post|publish|tweet|reply|share|invite|pays?|payments?|buys?|purchase|order|checkout|check out|"
+    r"subscribe|donate|transfer|withdraw|deletes?|removes?|erase|discard|trash|bin|recycle|format|uninstall|reset|empty|"
+    r"sign[ -]?out|log[ -]?out|sign[ -]?in|log[ -]?in|"
     r"approve|authorize|authorise|grant|allow|accept|agree|confirm|merge|deploy|push|commit|run|execute|install|"
     r"shut ?down|restart|block|report|unsubscribe|unfollow|leave|end call|join|call)\b", re.I)
-NEVER_IN = re.compile(r"keepass|bitwarden|1password|lastpass|dashlane|nordpass|enpass|authenticator|authy|credential|"
-                      r"consent\.exe|regedit|mstsc|vmconnect", re.I)
+# nor in these: password managers, and windows that hold another computer or its deepest settings
+NEVER_IN = re.compile(NEVER.pattern + r"|credential|consent\.exe|regedit|mstsc|vmconnect", re.I)
 
 
-TERMINALS = re.compile(r"windowsterminal|cmd\.exe|powershell|pwsh|conhost|mintty|putty|wezterm|alacritty", re.I)
+TERMINALS = re.compile(r"windowsterminal|cmd\.exe|powershell|pwsh|conhost|mintty|putty|wezterm|alacritty|conemu|tabby|"
+                       r"\b(?:wsl|ssh|bash|hyper|warp|kitty|ghostty|nu|python[\d.]*|node)\.exe|\[console\]", re.I)
 
 
 @dataclass
@@ -99,6 +102,11 @@ class Target:
     @property
     def spoken(self) -> str:
         return f"the {self.kind} \u201c{self.name[:50]}\u201d" if self.name else f"the {self.kind}"
+
+
+def ident(w: dict) -> str:
+    """What the rules about apps look at: the program, the title, and whether it is a plain console window."""
+    return f"{w['exe']} {w['title']}" + (" [console]" if w.get("console") else "")
 
 
 def verdict(t: Target, app: str) -> str:

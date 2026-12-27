@@ -3,19 +3,24 @@ Code does not show its text to other programs. One JSON line over a named pipe t
 extension knows a fixed list of things to do and answers with what it saw afterwards."""
 from __future__ import annotations
 
+import ctypes
 import json
 import logging
+import msvcrt
 import os
 import threading
 import time
 from collections.abc import Callable
+from ctypes import wintypes
 
+from ..skills.hands import exe_of
 from . import keys
 from .turns import Turns
 
 log = logging.getLogger("desk.vscode")
 PIPES = "\\\\.\\pipe\\"
 PREFIX = "jarvis-vscode-"
+EXE = "code.exe"
 F19 = 0x82                     # package.json: VS Code passes it to the extension and says where the cursor is
 PROBE_S = 0.4                 # a window whose extension hangs must not hold up the one in front
 ANSWER_S = 5.0                # a rename in a big project; everything else answers in a few ms
@@ -26,6 +31,25 @@ def pipes() -> list[str]:
     return [PIPES + p for p in os.listdir(PIPES) if p.startswith(PREFIX)]
 
 
+def connect(pipe: str):
+    """The open pipe, once it is sure that VS Code itself is at the other end: any program can make a pipe of this name.
+    The flags keep that end from acting in your name."""
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateFileW.argtypes = [wintypes.LPCWSTR, wintypes.DWORD, wintypes.DWORD, ctypes.c_void_p, wintypes.DWORD,
+                              wintypes.DWORD, wintypes.HANDLE]
+    k.CreateFileW.restype = wintypes.HANDLE
+    h = k.CreateFileW(pipe, 0xC0000000, 0, None, 3, 0x00100000 | 0x00010000, None)     # SQOS_PRESENT | IDENTIFICATION
+    if h is None or h == ctypes.c_void_p(-1).value:
+        raise ctypes.WinError(ctypes.get_last_error())
+    f = open(msvcrt.open_osfhandle(h, os.O_BINARY), "r+b", buffering=0)               # it closes the handle too
+    pid = wintypes.DWORD()
+    k.GetNamedPipeServerProcessId.argtypes = [wintypes.HANDLE, ctypes.c_void_p]
+    if not k.GetNamedPipeServerProcessId(h, ctypes.byref(pid)) or exe_of(pid.value) != EXE:
+        f.close()
+        raise PermissionError("another program answers under this name")
+    return f
+
+
 def ask(pipe: str, message: dict, secs: float = ANSWER_S) -> dict | None:
     """The answer; "elsewhere" when that window is closing; None when it took the message and does not answer. Its own
     thread: a pipe read cannot be given a time limit."""
@@ -33,8 +57,8 @@ def ask(pipe: str, message: dict, secs: float = ANSWER_S) -> dict | None:
 
     def run():
         try:
-            f = open(pipe, "r+b", buffering=0)             # noqa: SIM115  closed below; failing here means nothing was sent
-        except OSError:
+            f = connect(pipe)
+        except OSError:                                    # nothing was sent
             box["out"] = {"state": "elsewhere"}
             return
         try:
@@ -68,7 +92,7 @@ class VSCode:
 
     @staticmethod
     def is_front(w: dict) -> bool:
-        return w["exe"].lower() == "code.exe"
+        return w["exe"].lower() == EXE
 
     def _front(self) -> tuple[str, dict]:
         """(pipe, {state: here, ...}) of the window that has the focus, else ("", why). It gets it a moment after Windows

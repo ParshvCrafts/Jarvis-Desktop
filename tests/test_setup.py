@@ -36,11 +36,11 @@ def test_the_whole_wizard_against_a_working_provider(tmp_path, monkeypatch, mode
     monkeypatch.setattr(setup, "models_at", lambda url, key: ["m1"])
     model.script = [[tool_call("get_time", "{}")]]
     monkeypatch.setattr(sys, "stdin", io.StringIO("\n".join(
-        ["5", model.url, "mine", "n", "", "n", "Oslo", "n", "n"]) + "\n"))
+        ["5", model.url, "mine", "n", "", "n", "Oslo", "n", "n", "n"]) + "\n"))
     assert setup.main() == 0
     cfg = config.load(tmp_path)
     assert (cfg.providers[0].name, cfg.providers[0].model) == ("mine", "m1") and cfg.assistant.home == "Oslo"
-    assert cfg.voice.enabled is False
+    assert cfg.voice.enabled is False and cfg.control.enabled is False
 
 
 def test_autostart_runs_the_supervisor_without_a_console():

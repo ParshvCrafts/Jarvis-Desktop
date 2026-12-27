@@ -68,8 +68,9 @@ class Service:
         log.info("voice control off")
 
     def watcher(self, keys: hotkeys.Hotkeys, on_gone: Callable[[], None]):
-        """The key watcher for the shortcuts, with the command key only while voice control is on."""
-        return keys.watcher(on_gone, self.hold, self.control.other_key) if self.on and self.hold else keys.watcher(on_gone)
+        """The key watcher for the shortcuts. Only while voice control is on it also knows the command key and hears that
+        you type."""
+        return keys.watcher(on_gone, self.hold, self.control.other_key) if self.on else keys.watcher(on_gone)
 
     def asked(self, text: str, stops: int) -> str | None:
         return self.control.asked(text, stops) if self.on else None

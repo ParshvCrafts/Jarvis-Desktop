@@ -204,3 +204,14 @@ def test_free_wording_never_reaches_what_changes_text_or_presses_buttons():
     for said in ("please could you maybe delete that for me", "I want you to press the send button", "can you just submit this"):
         got = parse(said)
         assert isinstance(got, Miss) or got == parse(said.replace("maybe ", "")) and intents._in_your_words(said) is None
+
+
+@pytest.mark.parametrize("text, verb, words", [("find copy and paste", "find", "copy and paste"),
+                                               ("search for salt and paste", "web", "salt and paste")])
+def test_words_you_look_for_are_not_a_second_command(text, verb, words):
+    assert [(c.verb, c.arg) for c in parse_all(text)] == [(verb, words)]
+
+
+def test_a_real_second_command_still_counts():
+    assert [c.verb for c in parse_all("select this sentence and copy")] == ["select", "key"]
+    assert [c.verb for c in parse_all("find salt, then paste")] == ["find", "key"]

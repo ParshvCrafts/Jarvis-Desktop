@@ -24,8 +24,8 @@ ICONS = re.compile("[" + chr(0xE000) + "-" + chr(0xF8FF) + "]")   # private-use 
 TERMINALS = {"windowsterminal.exe", "cmd.exe", "powershell.exe", "pwsh.exe", "conhost.exe", "wezterm-gui.exe",
              "alacritty.exe", "mintty.exe"}
 # Never read (the text would go to a third-party model): password managers and authenticator apps.
-NEVER = re.compile(r"keepass|bitwarden|1password|lastpass|dashlane|nordpass|proton ?pass|enpass|authenticator|authy",
-                   re.I)
+NEVER = re.compile(r"keepass|bitwarden|1password|lastpass|dashlane|nordpass|proton ?pass|enpass|roboform|"
+                   r"\bkeeper ?(?:password|security|desktop)|keeperpasswordmanager|authenticator|authy", re.I)
 # Obvious secrets are replaced before the text leaves this computer: private keys, common API
 # key shapes, JWTs, and "password/secret/token/api key = value" pairs (a terminal printing env vars, a .env file).
 SECRETS = re.compile(

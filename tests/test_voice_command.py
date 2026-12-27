@@ -29,7 +29,7 @@ def command_voice(heard="switch to code"):
     v.on_command = lambda t, turn: sent.append(("command", t))
     v.command_vocab = lambda: "names"
     v.stt = Engine(sent, heard)
-    v.mouth = type("M", (), {"chime": lambda self, k: sent.append(k), "stop": lambda self: None})()
+    v.mouth = type("M", (), {"chime": lambda self, k: sent.append(k), "speak": lambda *a: None, "stop": lambda self: None})()
     v.ears, _ = make_ears()
     v.ears.on_wake, v.phase = v._woke, "ready"
     return v
@@ -243,3 +243,30 @@ def test_the_key_pressed_while_a_wake_sentence_is_worked_out_keeps_listening():
     go.set()
     time.sleep(0.2)
     assert v.phase == "command" and not any(isinstance(x, tuple) for x in v.sent)
+
+
+def test_a_shortcut_during_a_question_does_not_drop_the_question():
+    v = command_voice("what is the weather")
+    slow = threading.Event()
+    v.stt.transcribe = lambda a, wake_head=False: slow.wait(3) and "what is the weather"
+    v.ears.listen("push-to-talk")
+    v.ears.heard = v.ears.now
+    v._heard(np.zeros(160, np.float32))
+    v.command_down()                                       # Right Ctrl, which turns out to be Right Ctrl+V
+    v.command_cancel()
+    slow.set()
+    end = time.time() + 3
+    while ("model", "what is the weather") not in v.sent and time.time() < end:
+        time.sleep(0.01)
+    assert ("model", "what is the weather") in v.sent
+
+
+def test_a_recorder_that_starts_during_a_command_ends_it():
+    v = command_voice()
+    v.ears.on_nothing = v._nothing
+    v.ears.listen("push-to-talk")                          # the listening before this one was a question
+    v.ears.heard = v.ears.now
+    v.command_down()
+    v.ears.yielding = lambda: True
+    v.ears._frame(frame(5))
+    assert v.phase == "ready" and ("command", "") in v.sent

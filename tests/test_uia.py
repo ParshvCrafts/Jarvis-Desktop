@@ -363,3 +363,8 @@ def test_undo_stops_when_you_click_elsewhere(monkeypatch):
         return chord(vk, *m)
     monkeypatch.setattr("jarvis.control.keys.chord", leave)
     assert f.undo(1).state == "unconfirmed" and sent == [ord("Z")]
+
+
+@pytest.mark.parametrize("name", ["Sign-out", "Log-in", "Sends money", "Make payment", "Move to Bin", "Deletes account"])
+def test_other_spellings_of_what_is_never_pressed(name):
+    assert verdict(Target("link", name, (0, 0, 9, 9), frozenset({"invoke"})), "chrome.exe Shop") == "no"

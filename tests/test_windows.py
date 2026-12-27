@@ -51,6 +51,8 @@ class Api:
     def windows(self): return WINS
     def foreground(self): return self.fg
     def hung(self, h): return self.stuck
+    def ours(self, h): return h == 999
+    def same_app(self, a, b): return (a, b) in {(1, 71), (5, 72)}
     def state(self, h): return self._state
     def frame(self, h): return self._frame
     def displays(self): return self._displays
@@ -124,3 +126,7 @@ def test_the_window_you_work_in_and_the_one_before():
     assert w.target()["hwnd"] == 1 and w.previous()["hwnd"] == 2
     api.fg = 999                                          # Jarvis's own panel (not in the list) is in front
     assert w.target()["hwnd"] == 1
+    api.fg = 71                                           # an open menu, a window of its own
+    assert w.target()["hwnd"] == 1
+    for api.fg in (72, 80):                               # the desktop (the program of folder windows), something unknown
+        assert w.target() is None

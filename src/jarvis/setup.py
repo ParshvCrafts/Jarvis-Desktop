@@ -123,11 +123,15 @@ def seen(key: str, secs: float = 15) -> bool:
         watcher.stop()
 
 
-def pick_control() -> config.ControlCfg:
+def pick_control(voice: bool = True) -> config.ControlCfg:
     print("\nVoice control: hold a key and say \"scroll down\", \"switch to Notepad\", \"show numbers\". It is understood")
     print("on this computer, never pays, sends or deletes files, and Ctrl+Alt+Backspace stops it. Commands are in English.")
+    if not voice:
+        print("Without a microphone you type the command in the panel, with > in front.")
     if not yes("Use it?"):
         return config.ControlCfg(enabled=False)
+    if not voice:
+        return config.ControlCfg()
     while True:
         label, key = KEYS[choose("Which key do you want to hold?", [k[0] for k in KEYS])]
         print(f"Press {label.split(' (')[0]} once now...", end=" ", flush=True)
@@ -189,7 +193,7 @@ def main() -> int:
                 print()
             except Exception as e:  # noqa: BLE001  speech still works with the Windows voice
                 print(f"\nThe download failed ({e}). Using the Windows voice for now; run setup again to retry.")
-    control = pick_control() if voice else config.ControlCfg()
+    control = pick_control(voice)
     text = to_toml(providers, config.Assistant(home=city, units=units), config.VoiceCfg(enabled=voice, tts=tts), control)
     if path.exists():
         path.replace(home / "config.old.toml")

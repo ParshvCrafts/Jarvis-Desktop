@@ -209,7 +209,7 @@ const DO = {
     return out;
   },
 
-  async open({ words, path }) {
+  async open({ words, path }, live = () => true) {
     const uris = path ? [] : await vscode.workspace.findFiles('**/*', '**/{node_modules,.git,__pycache__,.venv,venv,dist,build}/**', 20000);
     const short = new Map(uris.map((u) => [vscode.workspace.asRelativePath(u), u]));
     const hits = path ? [path] : T.files([...short.keys()], words);
@@ -219,6 +219,7 @@ const DO = {
     }
     const found = path ? await vscode.workspace.findFiles(new vscode.RelativePattern(vscode.workspace.workspaceFolders[0], path), null, 1) : [short.get(hits[0])];
     if (!found.length) return no('That file is gone.');
+    if (!live()) return no('Stopped');
     await vscode.window.showTextDocument(found[0], { preview: false });
     return editor().document.uri.toString() === found[0].toString() ? done(hits[0]) : { state: 'unconfirmed', text: 'The file did not open.' };
   },

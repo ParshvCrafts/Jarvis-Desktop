@@ -173,8 +173,8 @@ class App:
     def start(self) -> None:
         self.tray.show()
         self.body.start()
-        if self.control is not None and self.prefs.get("voice_control", True) and (why := self.control.start()):
-            self.panel.add("Notice", why)
+        if self.control is not None and self.prefs.get("voice_control", True):
+            self.start_control()
         self.watch_keys()
         self.quiet.start()
         self.timers.start()
@@ -204,11 +204,20 @@ class App:
     def set_control(self, on: bool) -> None:
         """The switch in the tray menu."""
         self.prefs.set("voice_control", bool(on))
-        if not on:
+        if on:
+            self.start_control()
+        else:
             self.control.stop()
-        elif why := self.control.start():
-            self.bus.notice.emit(why)
         self.watch_keys()
+
+    def start_control(self) -> None:
+        """On, or a reason and a switch that shows it is off. Your choice is kept for the next start."""
+        if why := self.control.start():
+            self.panel.add("Notice", why)
+            item = self.tray.toggles["Voice control"]
+            item.blockSignals(True)
+            item.setChecked(False)
+            item.blockSignals(False)
 
     # --- state ---------------------------------------------------------------------------------------------
     def status(self) -> tuple[str, str]:
@@ -248,9 +257,11 @@ class App:
 
     def typed(self, text: str) -> None:
         """"> switch to Notepad" is a command for this computer and never reaches the model."""
-        if text.startswith(">") and self.control is not None:
+        if text.startswith(">"):
             self.panel.add("You", text)
-            if self.control.on:
+            if self.control is None:
+                self.panel.add("Notice", "Voice control is off in the settings.")
+            elif self.control.on:
                 self.control.control.typed(text[1:].strip())
             else:
                 self.panel.add("Notice", "Voice control is off. The tray menu turns it on.")

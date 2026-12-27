@@ -73,26 +73,29 @@ class Hotkeys:
         self.fired.clear()
 
     def watcher(self, on_gone: Callable[[], None] = lambda: None, hold: Hold | None = None,
-                on_key: Callable[[int], None] = lambda vk: None, make=Watcher) -> Watcher:
+                on_key: Callable[[int], None] | None = None, make=Watcher) -> Watcher:
         """hold: the command key. on_key hears each press by your hand beside it: Esc and Enter by their code, every other
         key you did not ask about as OTHER."""
         wanted = {vk for _, vk in self.combos} | {vk for vks in MODIFIER_VKS.values() for vk in vks}
-        if hold is None:
+        if hold is None and on_key is None:
             return make(wanted, self.key, self.lost, on_gone)
+        own, alongside = (hold.vk, hold.alongside) if hold else (None, frozenset())
 
         def key(vk: int, down: bool, injected: bool = False, age: float = 0.0) -> None:
             self.key(vk, down, injected, age)
             if injected or down and age > LATE_S:
                 return
-            (hold.press if down else hold.release)(vk)
-            if down and vk != hold.vk and vk not in hold.alongside:
+            if hold is not None:
+                (hold.press if down else hold.release)(vk)
+            if down and on_key is not None and vk != own and vk not in alongside:
                 on_key(vk)
 
         def lost() -> None:
             self.lost()
-            hold.lost()
-        return make(wanted | {hold.vk, ESC, ENTER} | hold.alongside, key, lost, on_gone, others=True,
-                    take=COPILOT if hold.vk == COPILOT else 0)
+            if hold is not None:
+                hold.lost()
+        return make((wanted | {own, ESC, ENTER} | alongside) - {None}, key, lost, on_gone, others=True,
+                    take=COPILOT if own == COPILOT else 0)
 
 
 # --- the command key of voice control ------------------------------------------------------------------------
