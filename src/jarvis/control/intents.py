@@ -53,6 +53,7 @@ TAIL = re.compile(r"(?:[\s,]+(?:please|thanks|thank you|instead|for me|now))+$",
 SPLIT = re.compile(r"\b(everything|all)[.,] (after|before)\b", re.I)      # whisper: "Select everything. After the ..."
 TWICE = re.compile(r" twice$", re.I)
 NEXT_STEP = re.compile(r"[,.;]?\s+(?:and then|then|and)\s+|\s*[,.;]\s+", re.I)
+SCHOOL = re.compile(r"^school(?:ed)?(?= (?:up|down)\b)", re.I)          # whisper writes "scroll down" as "school down"
 GIVE_UP = re.compile(r"^(?:stop|cancel|wait|never ?mind|nothing|forget it|escape)$", re.I)
 
 
@@ -308,7 +309,7 @@ def _in_your_words(text: str) -> Cmd | None:
 def _tidy(text: str) -> str:
     text = " ".join(text.replace("\u2019", "'").split()).strip(" ,.!?;:-")
     text = SPLIT.sub(r"\1 \2", TWICE.sub(" 2 times", text))
-    return TAIL.sub("", FILLER.sub("", text)).strip(" ,.!?;:-")
+    return SCHOOL.sub("scroll", TAIL.sub("", FILLER.sub("", text)).strip(" ,.!?;:-"))
 
 
 def parse(text: str) -> Cmd | Miss:

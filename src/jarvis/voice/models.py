@@ -20,6 +20,18 @@ KOKORO = {"kokoro-v1.0.onnx": "7d5df8ecf7d4b1878015a32686053fd0eebe2bc3772346087
 HELPERS_URL = "https://raw.githubusercontent.com/fwartner/home-assistant-wakewords-collection/main/en/jarvis/"
 HELPERS = {"jarvis_v1.onnx": "32171d04d3e4b6fdb8907412ab060c486a2b0a8bc6cff0703212a812b5dd5056",
            "djar_vis.onnx": "f44708552c9176fd66eecda9cb688d72e5b23423fcaf26fddb23b1955ca34d87"}
+# openWakeWord's own files, in its package folder. Its downloader writes straight to the final name and never looks again, so
+# closing the app during the first start would leave half a file and no voice for good.
+WAKE_URL = "https://github.com/dscripka/openWakeWord/releases/download/v0.5.1/"
+WAKE_BASE = {"embedding_model.onnx": "70d164290c1d095d1d4ee149bc5e00543250a7316b59f31d056cff7bd3075c1f",
+             "melspectrogram.onnx": "ba2b0e0f8b7b875369a2c89cb13360ff53bac436f2895cced9f479fa65eb176f",
+             "silero_vad.onnx": "a35ebf52fd3ce5f1469b2a36158dba761bc47b973ea3382b3186ca15b1f5af28"}
+WAKE_WORDS = {"alexa_v0.1.onnx": "6ff566a01d12670e8d9e3c59da32651db1575d17272a601b7f8a39283dfbae3e",
+              "hey_jarvis_v0.1.onnx": "94a13cfe60075b132f6a472e7e462e8123ee70861bc3fb58434a73712ee0d2cb",
+              "hey_mycroft_v0.1.onnx": "c2a311e8fa1338de89c31b3b46dc4dffd4af2f9a8d6ddead48893c2d301b1f18",
+              "hey_rhasspy_v0.1.onnx": "5a9b3ed3be2910e35780e097905aa9f35a9c10038df47914cf2b3ec4d670f6ea",
+              "timer_v0.1.onnx": "371e44535470a29248b3b8f1bbbbaf2525c86417fd8f75c67fcf02ae0b9626df",
+              "weather_v0.1.onnx": "8441da8e746899e8d969528d5bad5651cdd563079c05962788f77753041f60e7"}
 CUDA_DLLS = ("cudart64_12.dll", "cublas64_12.dll", "cudnn64_9.dll", "cudnn_ops64_9.dll")
 
 
@@ -58,6 +70,17 @@ def fetch_kokoro(folder: Path, progress: Callable[[str, int, int], None] = lambd
     for name, sha in KOKORO.items():
         if not (folder / name).exists():
             download(KOKORO_URL + name, folder / name, sha, lambda d, t, n=name: progress(n, d, t))
+
+
+def fetch_wake(folder: Path, wake_model: str = "") -> None:
+    """What openWakeWord needs, and the model of this name when it is one of its own. A file that is not right is fetched
+    again."""
+    name = wake_model.replace(" ", "_")
+    wanted = WAKE_BASE | {f: sha for f, sha in WAKE_WORDS.items() if name and name in f}
+    for f, sha in wanted.items():
+        if not (folder / f).exists() or sha256(folder / f) != sha:
+            log.info("downloading the wake word file %s", f)
+            download(WAKE_URL + f, folder / f, sha)
 
 
 def wake_helpers(folder: Path, fetch: bool = True) -> list[str]:

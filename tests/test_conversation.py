@@ -27,13 +27,17 @@ class Stream:
 
 class Speak:
     def __init__(self):
-        self.said, self.streams, self.alarms = [], [], []
+        self.said, self.streams, self.alarms, self.hushed = [], [], [], []
 
     def say(self, text):
         self.said.append(text)
+        return len(self.said)
 
     def alarm(self, text):
         self.alarms.append(text)
+
+    def hush(self, rid):
+        self.hushed.append(rid)
 
     def reply_stream(self):
         self.streams.append(Stream())
@@ -158,6 +162,18 @@ def test_a_long_card_cannot_be_approved_by_voice_but_can_be_denied():
     assert not c.decision and "too long to approve by voice" in convo.panel.transcript()
     convo.send_spoken("deny")
     assert c.decision == "deny"
+
+
+def test_an_answered_card_is_not_read_to_the_end_but_other_speech_goes_on():
+    convo, speak = make()
+    convo.spoken_at = time.time()
+    first, second = card(), card(id="c2")
+    convo._card(first)
+    convo._card(second)
+    convo.decide(first.id, "approve")                      # the second one is being read now
+    assert speak.hushed == []
+    convo.decide(second.id, "approve")
+    assert speak.hushed == [2]
 
 
 def test_a_card_that_ran_out_is_closed_and_a_late_approve_changes_nothing():

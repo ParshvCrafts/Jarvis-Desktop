@@ -63,6 +63,7 @@ class Conversation(QObject):
         self.spoken = self.spoke = False                   # this turn was spoken; some of its reply was already said
         self.voice_out = None                              # the speech stream of the reply in progress
         self.spoken_at = 0.0
+        self.reading = ("", 0)                             # the card being read to you, and the number of that speech
         self.trouble = ""                                  # why the last turn failed, until one works
 
     # --- turns ---------------------------------------------------------------------------------------------
@@ -185,19 +186,26 @@ class Conversation(QObject):
         self.panel.pop(focus=False)
         if self.speak and self.recently_spoken():
             self._end_speech()                             # the reply so far is done; what follows opens a new stream
-            self.speak.say(f"Approval needed. {card.text}. Say approve or deny." if len(card.text) <= VOICE_CARD else
-                           f"Approval needed. {card.text[:200]} ... and it goes on. Read it on the panel and press "
-                           "Approve there, or say deny.")
+            self.reading = card.id, self.speak.say(
+                f"Approval needed. {card.text}. Say approve or deny." if len(card.text) <= VOICE_CARD else
+                f"Approval needed. {card.text[:200]} ... and it goes on. Read it on the panel and press Approve there, "
+                "or say deny.")
+
+    def _read_enough(self, card_id: str) -> None:
+        if self.speak and self.reading[0] == card_id:
+            self.speak.hush(self.reading[1])
 
     def decide(self, card_id: str, decision: str) -> None:
         card = self.waiting.pop(card_id, None)
         if card is not None:
             card.settle(decision)
+            self._read_enough(card_id)
             self.panel.card_state(card_id, OUTCOME[card.decision])
 
     @Slot(object)
     def _closed(self, card: Card) -> None:
         self.waiting.pop(card.id, None)
+        self._read_enough(card.id)
         self.panel.card_state(card.id, OUTCOME[card.decision])
 
     @Slot(str)

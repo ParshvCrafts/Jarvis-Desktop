@@ -98,22 +98,29 @@ something else, change its name and wake word in the settings ([docs/configurati
 
 ## Status
 
-Version 0.1, a young project. What has been checked, on one laptop (Core i9-14900HX, Windows 11):
+Version 0.1, a young project. What has been checked, on one laptop (Core i9-14900HX, RTX 4060 with 8 GB, Windows 11):
 
 - The test suite passes, including real browser runs against a local test site.
 - `scripts/voice_check.py` plays synthetic voices through the real wake word and speech recognition: 13 or 14 of
   15 commands come out exact (the miss is always "lofi"), and its own voice woke it 0 times in 3, with whisper `base.en`
-  on the CPU. That is a regression check with clean audio, not a measure of a noisy room.
+  on the CPU. On the GPU, with `large-v3-turbo`, 15 of 15. That is a regression check with clean audio, not a measure of a
+  noisy room.
+- The whole app with a synthetic voice on a virtual audio cable: wake word, a question to the model with the answer read
+  aloud, a command without the key, interrupting it, and the card that asks before button names are sent. For a question with
+  a local answer, speech began about 1.3 s after the last word, which includes the 0.9 s of silence that ends a turn.
 - On the CPU, voice was ready about 6 seconds after the start, and Kokoro took about 0.3 s per second of speech.
 - `scripts/model_check.py` asks for eight things and checks which tool the model picks. Groq (`gpt-oss-120b`) and an
   OpenRouter free model got every request right that their free limits let through: 6 of 8 each, the other 2 were refused
   for the rate limit. If you use a free tier, add a second provider.
-- Ollama with `qwen3:8b` on the CPU alone: 6 of 8. It once read the window's title instead of its text, and it had no steps
-  for "show me how" after 110 s. Answers took 36 to 129 s, so for daily use a local model needs a GPU.
+- Ollama with `qwen3:8b` and a 16k context: 7 of 8 with 80% of the model on the GPU, 8 to 65 s a request. On the CPU alone 6 of
+  8, 36 to 129 s. Both times it read the window's title instead of its text.
 - A fresh clone installed in about 3 minutes, and `jarvis setup` finished against that model.
-- Voice control: the grammar, the rules about what is never pressed, Stop and the windows on screen are covered by tests.
+- Voice control: `scripts/control_check.py` passes on real Chrome windows, with real typing. With the key held in the whole
+  app, a command was done 0.3 to 0.9 s after letting go of it, on the GPU and on the CPU. The VS Code commands passed in
+  a real VS Code window, and "show me how" led through real Excel and File Explorer with rings in the right places.
+- The GPU set-up in [docs/install.md](docs/install.md), from a fresh clone.
 
-Not checked yet: the command key on other keyboards, the GPU set-up in this repository, languages other than English for the
+Not checked yet: the command key on other keyboards, languages other than English for the
 wake word and local commands, other people's microphones. Windows only for now: hotkeys, screen reading and media control use
 Windows interfaces. Reports are welcome.
 

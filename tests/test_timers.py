@@ -219,6 +219,17 @@ def test_an_alarm_waits_for_the_voice_to_load():
     assert done.wait(3) and said == ["chime", "Your timer is done."]
 
 
+def test_hush_ends_the_speech_it_names_and_no_later_one():
+    v = vsession.Voice(Config(home=Path("."), providers=()), Path("."), send=lambda t: None, on_phase=lambda p: None, wake_enabled=lambda: True)
+    stops = []
+    v.mouth, v.phase, v.reply_id = type("M", (), {"stop": lambda self: stops.append(1)})(), "speaking", 2
+    v.hush(1)
+    v.hush(0)
+    assert stops == []
+    v.hush(2)
+    assert stops == [1]
+
+
 def test_an_alarm_never_cuts_a_reply_and_alarms_ring_in_turn():
     """Say() bumped the speech generation, cutting the reply that was playing."""
     import threading

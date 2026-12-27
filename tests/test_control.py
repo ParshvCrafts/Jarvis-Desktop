@@ -1,3 +1,5 @@
+import types
+
 import pytest
 
 from jarvis.control.commands import CONFIRM_S, Control
@@ -516,6 +518,9 @@ def test_the_audit_says_which_commands_ran_and_never_what_was_said(rig):
     rig.c.asked("switch to Code")
     rig.say("what's the weather")                          # not a command: nothing was done
     assert told == [(["find", "scroll"], "voice", True, ""), (["switch"], "asked", False, "ask")]
+    rig.c.guide = types.SimpleNamespace(start=lambda *a: None, end=lambda: None)
+    rig.say("show me how to export")
+    assert told[-1] == (["guide"], "voice", True, "")     # it goes on by itself; it did not fail
 
 
 def test_hands_free_can_be_switched_off_alone(rig):

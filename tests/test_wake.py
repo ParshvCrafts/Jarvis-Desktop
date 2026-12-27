@@ -1,5 +1,6 @@
 """The wake word: pre-roll, voice barge-in, false-wake log, mic reopen,
 fast import. Fake wake model / VAD / sounddevice: no mic, no models."""
+import hashlib
 import threading
 import time
 from pathlib import Path
@@ -176,6 +177,31 @@ class FakeSd:
 
     def query_devices(self, kind=None):
         return {"name": "Microphone Array"}
+
+
+def test_the_mic_opens_through_wasapi_and_falls_back_when_that_fails():
+    """MME loses the first words after the wake word, while the chime starts."""
+    class Sd(FakeSd):
+        works = True
+
+        def InputStream(self, **kw):  # noqa: N802
+            self.log.append((kw.get("device"), kw.get("extra_settings")))
+            if "device" in kw and not self.works:
+                raise OSError("invalid device")
+            return super().InputStream(**kw)
+
+        def query_hostapis(self):
+            return ({"name": "MME", "default_input_device": 1}, {"name": "Windows WASAPI", "default_input_device": 17})
+
+        def WasapiSettings(self, auto_convert):  # noqa: N802
+            return f"convert {auto_convert}"
+    sd = Sd()
+    make_ears(sd=sd)[0]._open()
+    assert sd.log == [(17, "convert True"), "open"]
+    sd = Sd()
+    sd.works = False
+    make_ears(sd=sd)[0]._open()
+    assert sd.log == [(17, "convert True"), (None, None), "open"]
 
 
 def test_a_stalled_mic_is_reopened_and_portaudio_rescans_devices(monkeypatch):
@@ -445,6 +471,25 @@ def test_wake_helpers_are_pinned_by_checksum(tmp_path):
 
 
 # --- GPU probe (a Python without the nvidia wheels died loading whisper) -----------------------------------
+def test_half_a_wake_word_file_is_fetched_again(tmp_path, monkeypatch):
+    """The app was closed during its first start: the file is there, and it is not whole."""
+    whole, got = {name: name.encode() * 9 for name in (*vmodels.WAKE_BASE, *vmodels.WAKE_WORDS)}, []
+    for table in ("WAKE_BASE", "WAKE_WORDS"):
+        monkeypatch.setattr(vmodels, table, {n: hashlib.sha256(whole[n]).hexdigest() for n in getattr(vmodels, table)})
+
+    def download(url, path, sha):
+        got.append(path.name)
+        path.write_bytes(whole[path.name])
+    monkeypatch.setattr(vmodels, "download", download)
+    vmodels.fetch_wake(tmp_path, "hey jarvis")
+    assert sorted(got) == ["embedding_model.onnx", "hey_jarvis_v0.1.onnx", "melspectrogram.onnx", "silero_vad.onnx"]
+    (tmp_path / "embedding_model.onnx").write_bytes(b"half")
+    got.clear()
+    vmodels.fetch_wake(tmp_path, "hey_jarvis")
+    vmodels.fetch_wake(tmp_path, "hey_jarvis")
+    assert got == ["embedding_model.onnx"]
+
+
 def test_cuda_ready_false_without_a_gpu(monkeypatch):
     import ctranslate2
     monkeypatch.setattr(ctranslate2, "get_cuda_device_count", lambda: 0)

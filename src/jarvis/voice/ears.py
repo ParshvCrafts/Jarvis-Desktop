@@ -60,7 +60,7 @@ KEEP_DAYS = 14
 
 
 def import_wake_word():
-    """(Model, download_models, VAD) from openwakeword without scikit-learn. The package imports its trainer for
+    """(Model, VAD, its models folder) from openwakeword without scikit-learn. The package imports its trainer for
     custom verifiers, which pulls in sklearn and scipy.stats: 11 of 14 seconds of a cold start, for nothing used
     here. That module is replaced by a stub."""
     name = "openwakeword.custom_verifier_model"
@@ -71,10 +71,10 @@ def import_wake_word():
             raise RuntimeError("custom verifiers are not available here")
         stub.train_custom_verifier = train_custom_verifier
         sys.modules[name] = stub
+    import openwakeword
     from openwakeword.model import Model
-    from openwakeword.utils import download_models
     from openwakeword.vad import VAD
-    return Model, download_models, VAD
+    return Model, VAD, Path(openwakeword.__file__).parent / "resources" / "models"
 
 
 class Listening:
@@ -100,8 +100,8 @@ class Ears:
         custom = wake_model.endswith((".onnx", ".tflite"))
         self.key = Path(wake_model).stem if custom else wake_model
         if wake is None or vad is None:
-            Model, download_models, VAD = import_wake_word()
-            download_models(model_names=["hey_jarvis" if custom else wake_model])     # no-op once cached
+            Model, VAD, folder = import_wake_word()
+            models.fetch_wake(folder, "" if custom else wake_model)
             helpers = models.wake_helpers(helper_dir) if helper_dir and wake_model == "hey_jarvis" else []
             wake = Model(wakeword_models=[wake_model, *helpers], inference_framework="onnx")
             vad = VAD()
@@ -149,10 +149,31 @@ class Ears:
                 self.frames.put_nowait(indata[:, 0].copy())
             except queue.Full:
                 pass
+        def start(**where) -> None:
+            stream = self.sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=FRAME, callback=callback,
+                                         **where)
+            try:
+                stream.start()
+            except Exception:
+                stream.close()
+                raise
+            self.stream = stream
         with AUDIO_LOCK:
-            self.stream = self.sd.InputStream(samplerate=RATE, channels=1, dtype="int16", blocksize=FRAME,
-                                              callback=callback)
-            self.stream.start()
+            if where := self._wasapi():
+                try:
+                    return start(**where)
+                except Exception as e:  # noqa: BLE001  the older interface may still open it
+                    log.warning("the mic does not open through WASAPI: %s", e)
+            start()
+
+    def _wasapi(self) -> dict:
+        """The default mic through Windows' newer audio interface. Through the default one (MME) about 0.15 s of the mic is
+        lost each time this program starts a sound, and the chime starts while you say the words after "Hey Jarvis"."""
+        try:
+            device = next(a["default_input_device"] for a in self.sd.query_hostapis() if a["name"] == "Windows WASAPI")
+            return dict(device=device, extra_settings=self.sd.WasapiSettings(auto_convert=True)) if device >= 0 else {}
+        except (AttributeError, StopIteration):                        # not Windows
+            return {}
 
     def start(self) -> None:
         self._open()

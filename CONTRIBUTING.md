@@ -7,6 +7,7 @@
 ```
 
 - A bug fix comes with a test that fails without it.
+- After a change to `control/`, run `python scripts/control_check.py` (and once with `--front`, away from the keyboard).
 - After a change to `voice/`, run `python scripts/voice_check.py` and put its last line in the pull request.
 - A new tool: read [docs/adding-a-tool.md](docs/adding-a-tool.md), and say in the pull request why each flag is set or not.
 - Changes to `core/gate.py` or the checks in `skills/browse.py` need a test with the attack they stop.

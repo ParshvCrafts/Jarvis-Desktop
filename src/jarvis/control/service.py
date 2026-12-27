@@ -90,4 +90,4 @@ class Service:
         if LABELS_TOOL not in self.gate.never_ask | self.gate.disabled:
             self.screen.say("ask", "May your model see the names of the buttons here? The card in the panel asks.")
         return self.gate.consent(LABELS_TOOL, f"Send the names of these buttons and menus in {app} to {to}?\n\n"
-                                 + ", ".join(labels), "they are names from your screen", cancel)
+                                 + ", ".join(labels), f"they are names from your screen and would go to {to}", cancel)

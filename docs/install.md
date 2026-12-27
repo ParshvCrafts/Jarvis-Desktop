@@ -21,10 +21,11 @@ Optional. With one, `whisper_model = "auto"` uses `large-v3-turbo` instead of `b
 ```powershell
 .venv\Scripts\python -m pip install -e ".[voice,mcp,gpu]"
 .venv\Scripts\python -m pip uninstall -y onnxruntime
-.venv\Scripts\python -m pip install --force-reinstall --no-deps onnxruntime-gpu
+.venv\Scripts\python -m pip install --force-reinstall --no-deps "onnxruntime-gpu<1.27"
 ```
 
-The swap is needed because kokoro-onnx installs the CPU build of onnxruntime, and the two builds share one folder. cuDNN is
+The swap is needed because kokoro-onnx installs the CPU build of onnxruntime, and the two builds share one folder. From 1.27 on
+it needs CUDA 13, and speech recognition here uses CUDA 12: with a newer one Kokoro quietly runs on the CPU. cuDNN is
 pinned to 9.10 because 9.27 failed on Kokoro's convolutions. If a library is missing, the log says which one and the voice
 runs on the CPU instead.
 

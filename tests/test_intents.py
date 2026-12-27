@@ -121,6 +121,7 @@ def test_an_ordinal_sentence_is_not_a_search_for_the_word_sentence():
     ("open Chrome, actually open Firefox", [Cmd("open", "Firefox")]),          # a correction is not a row
     ("open Chrome, then wait", [Cmd("stop")]),
     ("find one and two", [Cmd("find", "one and two")]),
+    ("School down.", [Cmd("scroll", how="down")]), ("find school down", [Cmd("find", "school down")]),
     ("again", [Cmd("again")]), ("do that again three times", [Cmd("again", n=3)]),
 ])
 def test_a_row_of_commands_only_when_every_part_is_one(text, want):

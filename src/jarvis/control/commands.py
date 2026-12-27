@@ -258,7 +258,8 @@ class Control:
                 log.error("command failed: %s\n%s", type(e).__name__, "".join(traceback.format_tb(e.__traceback__)))
                 r = Receipt("no", f"That went wrong ({type(e).__name__}). Check the window before trying again.")
             if self.did:                                   # what was said and what is on the screen stay out of both logs
-                self.record(self.did, source, r.state == "done", started, "" if r.state == "done" else r.state)
+                ok = r.state in ("done", "busy")                 # busy: it started, and goes on by itself
+                self.record(self.did, source, ok, started, "" if ok else r.state)
         log.info("command (%s): %s in %.0f ms", source, r.state, (time.perf_counter() - t) * 1000)
         if turn.stops != self.turns.stops or self.turns.current is not turn:
             return None                                    # the strip already belongs to Stop or to a newer command

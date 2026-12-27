@@ -151,6 +151,7 @@ def test_labels_go_out_only_after_a_card_that_names_them_and_the_address(make, d
     app.gate.show = lambda card: (cards.append(card.text), card.settle(decision))
     assert app.control._may_send("Notepad", ["File", "Word wrap"], threading.Event()) is sent
     assert all(x in cards[0] for x in ("Notepad", "File", "Word wrap", "models.example.com"))
+    assert "models.example.com" in cards[0].splitlines()[-1]     # a long card shows its end: the address is there too
 
 
 def test_never_ask_and_disabled_work_for_labels_too(make):

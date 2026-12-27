@@ -228,16 +228,24 @@ class Voice:
             self.ears.deaf(0.3)
             self._set("ready")
 
+    def hush(self, rid: int) -> None:
+        """This speech is not needed any more. Unlike stop(), it ends nothing else: not a later speech either."""
+        if rid and rid == self.reply_id and self.phase == "speaking" and (m := self.mouth) is not None:
+            m.stop()
+
     def close(self) -> None:
         if self.ears is not None:
             self.ears.stop()
 
-    def say(self, text: str) -> None:
-        """Speak a whole text."""
+    def say(self, text: str) -> int:
+        """Speak a whole text. Returns its number for hush(), 0 when it is not spoken."""
         out = self.reply_stream()
-        if out is not None:
-            out.feed(text)
-            out.close()
+        if out is None:
+            return 0
+        rid = self.reply_id
+        out.feed(text)
+        out.close()
+        return rid
 
     def alarm(self, text: str) -> None:
         """A timer rang: a chime and the words. One that came due while the app was off rings at start, before voice
