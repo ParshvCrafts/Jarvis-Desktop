@@ -12,7 +12,7 @@ The [quick start](../README.md#quick-start) is enough for most computers. This p
 | `.[gpu]` | NVIDIA libraries for the voice models |
 
 Settings, models, logs and the audit file live in `%LOCALAPPDATA%\jarvis`. Set `JARVIS_HOME` to use another folder.
-To uninstall, run `jarvis autostart off`, then delete that folder and the virtual environment.
+To uninstall, run `.venv\Scripts\jarvis autostart off` (and `vscode --remove` if you installed the extension), then delete that folder and the virtual environment.
 
 ## NVIDIA GPU
 
@@ -31,9 +31,24 @@ runs on the CPU instead.
 The governor watches video memory. When a game or another program needs it, the voice models are unloaded, and they come back
 when there is room.
 
+## Ollama
+
+Ollama gives a model only about 4,000 tokens of memory on a computer with less than 24 GB of video memory, and drops what does
+not fit without saying so. A long conversation then loses its beginning. Raise it in the Ollama app's settings, or for your user:
+
+```powershell
+[Environment]::SetEnvironmentVariable("OLLAMA_CONTEXT_LENGTH", "16384", "User")     # then quit Ollama and start it again
+```
+
+More needs more memory. If you cannot spare it, set `context_chars = 9000` under `[assistant]` instead: the app then drops the
+oldest turns itself, and the instructions always stay.
+
+`.venv\Scripts\python scripts\model_check.py --url http://localhost:11434/v1 --model qwen3:8b` tells you whether a model picks the right tools.
+Nothing is opened or played while it runs.
+
 ## When something does not work
 
-Run `jarvis doctor` first. It names the part and the fix.
+Run `.venv\Scripts\jarvis doctor` first. It names the part and the fix.
 
 | You see | Usual cause |
 |---|---|

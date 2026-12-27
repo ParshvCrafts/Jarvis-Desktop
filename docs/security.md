@@ -35,6 +35,8 @@ Every call, refused ones too, is a line in `audit.jsonl`.
   do.
 - **Masking is pattern matching.** It catches common key shapes, not every secret.
 - **DNS rebinding** while browsing: hosts are checked once per task, and Chrome resolves them again itself.
+- **A voice can approve a short card.** "Approve" after the wake word or the talk key counts, and the app does not know who
+  speaks. A video that says the wake word and then "approve" while a card is open could do it. Longer cards need a click.
 - **Someone at your unlocked computer**, or in the room, can talk to it. Without the command key they can only change the view:
   scroll, switch windows, open an app, show numbers. `hands_free = false` turns those local commands off. The wake word still
   reaches the assistant, with its usual tools and cards; `wake_word = false` ends that too.

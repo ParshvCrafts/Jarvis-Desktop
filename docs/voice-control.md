@@ -31,9 +31,10 @@ command too. Voice control does not start when it cannot have its stop key.
   The list of such words is English. In an app in another language those buttons ask first, like any other button,
   but links open.
 - It never presses Enter or Delete, closes a window with Alt+F4, or uses the Windows key.
-- It never presses keys in a terminal it recognises, and it reads and does nothing inside password managers.
+- It never presses keys in a terminal it recognises, and it neither reads nor acts inside the password managers it
+  recognises. Moving or resizing their window works.
 - Other buttons ask first: tap the command key within ten seconds to say yes. Links, tabs, lists and menus open at once. After the wake
-  word, only tabs do.
+  word, only tabs and text boxes do.
 - After the wake word, without the key, only commands that change the view work. A video or another person can say those words
   too.
 

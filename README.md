@@ -6,45 +6,48 @@
 A voice assistant for Windows that answers out loud, does things on your computer, and asks before anything risky.
 Bring any model: Ollama on your own machine, or any OpenAI-compatible API.
 
-![Three states of the panel: an approval card, a finished conversation in the light theme, and listening](docs/assets/panel.png)
+![Demo: "show numbers" puts a number on every button and "five" picks one, "show me how" points at each step, and after reading the screen the assistant asks before opening a link](docs/assets/demo.gif)
 
-*Rendered by the app's own widgets with a scripted conversation (`scripts/capture_readme.py`).*
+*The app's own panel, strip, numbers and rings, in a scripted and shortened scene (`scripts/capture_demo.py`).*
 
 Say "Hey Jarvis, play some lofi", or press Ctrl+Alt+Space and talk, or type. Speech recognition, the wake word and the
 voice run on your computer. Only the conversation goes to the model you choose, and with Ollama that stays local too.
 
 ## What it does
 
-- **Talks.** You can interrupt it mid-sentence. Replies are spoken sentence by sentence while they are still arriving.
+- **Talks.** Interrupt it with the wake word or the talk key. Replies are spoken sentence by sentence while they are still arriving.
 - **Acts.** Opens apps and links, plays YouTube, controls media and volume, sets timers and reminders, starts focus
   sessions, reports battery, CPU and GPU.
 - **Sees what you see, when you ask.** "Explain this error" reads the text of the window in front through Windows'
   accessibility interface. No screenshots; password managers are refused and obvious keys are masked.
-- **Takes voice commands for any window.** Hold Right Ctrl and say "switch to Notepad", "show numbers", "replace loss with
+- **Takes voice commands for the window you are in.** Hold Right Ctrl and say "switch to Notepad", "show numbers", "replace loss with
   accuracy" or "show me how to freeze the top row". Fixed patterns on your computer understand them; only "show me how" asks
   your model. It never presses a button that says pay, send or delete, and Ctrl+Alt+Backspace stops everything. The key is
   a setting, and one switch turns it all off: [docs/voice-control.md](docs/voice-control.md).
 - **Looks things up.** Weather, time zones, web search, and a browser it drives step by step while you watch.
-- **Plugs into MCP servers.** Any [Model Context Protocol](https://modelcontextprotocol.io) server adds its tools, and
-  each one asks before every use unless you trust it.
+- **Plugs into MCP servers.** A [Model Context Protocol](https://modelcontextprotocol.io) server on your computer, or a
+  remote one without a sign-in, adds its tools, and each one asks before every use unless you trust it.
+
+![Three states of the panel: an approval card, a finished conversation in the light theme, and listening](docs/assets/panel.png)
 
 ## Quick start
 
-You need Windows 10 or 11, Python 3.11 or newer from [python.org](https://www.python.org/downloads/) (the Microsoft
-Store version has a separate microphone permission that is often off), and Chrome or Edge.
+You need Windows 10 or 11, [Git](https://git-scm.com/downloads/win), Chrome or Edge, and Python 3.13 from
+[python.org](https://www.python.org/downloads/windows/). 3.11 works too; 3.15 does not yet, because the speech package has no
+release for it. The Microsoft Store version of Python has a separate microphone permission that is often off.
 
 ```powershell
 git clone https://github.com/ParshvCrafts/Jarvis-Desktop
 cd Jarvis-Desktop
-py -m venv .venv
+py -3.13 -m venv .venv
 .venv\Scripts\python -m pip install -e ".[voice,mcp]"
 .venv\Scripts\jarvis setup
 .venv\Scripts\jarvis
 ```
 
 `setup` asks which model to use, tests it with one real request, and offers the natural voice (about 340 MB).
-`jarvis doctor` checks every part for real (it calls the model, runs a search, opens a hidden browser, speaks a
-sentence and transcribes it) and says what to fix.
+`.venv\Scripts\jarvis doctor` tries the parts and says what to fix: it calls the model, runs a search, opens a hidden
+browser, and turns a sentence into speech and back. It does not play sound or test the wake word.
 
 An NVIDIA GPU is optional; see [docs/install.md](docs/install.md). Without a microphone, leave out `voice` and type.
 
@@ -79,15 +82,16 @@ once, and an uncertain one asks whisper whether the name was really said in the 
 is openWakeWord's pretrained `hey_jarvis`; the second stage, the pre-roll and the interruption logic are this project's.
 
 **Simple commands skip the model.** "Pause", "set a timer for ten minutes" and "what time is it" are matched locally and
-answered in milliseconds, even with no internet.
+answered without one, even with no internet.
 
 **Failover stops at the first word.** Providers are tried in order, but only until one starts to answer. Switching after
 that would repeat or contradict what you already heard.
 
 ## Customise it
 
-Settings live in one commented file, [config.example.toml](config.example.toml): models, voice, speech engines, hotkeys,
-which tools ask. A misspelt setting is an error that names the key, never silently ignored.
+Settings live in one commented file, [config.example.toml](config.example.toml): models, voice, the command key,
+which tools ask. A misspelt setting stops the start with a message that names it. The other settings, such as hotkeys and
+speech engines, are in [docs/configuration.md](docs/configuration.md).
 
 Adding a tool is one function and one entry in a list: [docs/adding-a-tool.md](docs/adding-a-tool.md). To call it
 something else, change its name and wake word in the settings ([docs/configuration.md](docs/configuration.md)).
@@ -99,14 +103,17 @@ Version 0.1, a young project. What has been checked, on one laptop (Core i9-1490
 - The test suite passes, including real browser runs against a local test site.
 - `scripts/voice_check.py` plays synthetic voices through the real wake word and speech recognition: 13 or 14 of
   15 commands come out exact (the miss is always "lofi"), and its own voice woke it 0 times in 3, with whisper `base.en`
-  on the CPU. That is a regression check
-  with clean audio, not a measure of a noisy room.
+  on the CPU. That is a regression check with clean audio, not a measure of a noisy room.
 - On the CPU, voice was ready about 6 seconds after the start, and Kokoro took about 0.3 s per second of speech.
-- Live turns with tools ran against Groq (`gpt-oss-120b`).
+- `scripts/model_check.py` asks for eight things and checks which tool the model picks. Groq (`gpt-oss-120b`) and an
+  OpenRouter free model got every request right that their free limits let through: 6 of 8 each, the other 2 were refused
+  for the rate limit. If you use a free tier, add a second provider.
+- A fresh clone installed in about 3 minutes, and `jarvis setup` finished against Ollama with `qwen3:8b`.
+- Voice control: the grammar, the rules about what is never pressed, Stop and the windows on screen are covered by tests.
 
-Not checked yet: the GPU set-up in this repository, Ollama and the other presets with a live model, languages other than
-English for the wake word and local commands, other people's microphones. Windows only for now: hotkeys, screen reading
-and media control use Windows interfaces. Reports are welcome.
+Not checked yet: the command key on other keyboards, the GPU set-up in this repository, languages other than English for the
+wake word and local commands, other people's microphones. Windows only for now: hotkeys, screen reading and media control use
+Windows interfaces. Reports are welcome.
 
 ## Project layout
 
@@ -118,7 +125,7 @@ src/jarvis/
   control/  voice control of windows, text and VS Code
   ui/       panel, orb, tray (PySide6)
   win/      keyboard shortcuts, GPU governor, crash supervisor
-scripts/    voice check, README pictures
+scripts/    voice check, model check, README pictures
 tests/
 ```
 

@@ -8,7 +8,7 @@ import json
 import os
 import re
 import tomllib
-from dataclasses import dataclass, field, fields
+from dataclasses import dataclass, field, fields, replace
 from pathlib import Path
 
 from .brand import ENV_PREFIX, SLUG
@@ -188,6 +188,10 @@ def parse(raw: dict, home: Path, env: dict | None = None) -> Config:
         s = _build(McpServer, {**row, "name": name}, f"mcp.{name}")
         if bool(s.command) == bool(s.url):
             raise ConfigError(f"[mcp.{name}] needs either command or url")
+        for k, v in s.env.items():                           # "$NAME": the secret itself stays in .env
+            if str(v).startswith("$") and not (env or {}).get(str(v)[1:]):
+                raise ConfigError(f"[mcp.{s.name}] {k} needs {str(v)[1:]} in .env")
+        s = replace(s, env={k: (env or {})[v[1:]] if str(v).startswith("$") else v for k, v in s.env.items()})
         servers.append(s)
     return Config(home=home, providers=providers, assistant=_build(Assistant, raw.get("assistant", {}), "assistant"),
                   voice=_build(VoiceCfg, raw.get("voice", {}), "voice"),

@@ -105,7 +105,9 @@ class App:
 
         # who decides
         self.client = Client(cfg)
-        self.gate = Gate(registry.build(self.client, self.hands, self.reflex, Screen(self.hands), self.web, self.surfer),
+        tools = registry.build(self.client, self.hands, self.reflex, Screen(self.hands), self.web, self.surfer)
+        self.tool_names = {t.name for t in tools}
+        self.gate = Gate(tools,
                          audit=home / "audit.jsonl", disabled=cfg.tools.disabled, always_ask=cfg.tools.always_ask,
                          never_ask=cfg.tools.never_ask, timeout=cfg.tools.approval_timeout,
                          show=self.bus.card.emit, closed=self.bus.closed.emit)
@@ -170,8 +172,18 @@ class App:
             hotkeys.parse(cfg.control.stop_key)              # a mistake in it is said now, not when you need it
         self.keys = None
 
+    def unknown_tools(self) -> list[str]:
+        """Names in the lists of [tools] that match nothing: a typo there would protect nothing. The names of MCP tools are
+        not known yet."""
+        t = self.cfg.tools
+        known = self.tool_names | {"window_labels"}
+        return sorted({n for n in (*t.disabled, *t.always_ask, *t.never_ask) if n not in known and "__" not in n})
+
     def start(self) -> None:
         self.tray.show()
+        if wrong := self.unknown_tools():
+            self.panel.add("Notice", f"There is no tool called {', '.join(wrong)}. Check [tools] in the settings: "
+                                     "this has no effect.")
         self.body.start()
         if self.control is not None and self.prefs.get("voice_control", True):
             self.start_control()

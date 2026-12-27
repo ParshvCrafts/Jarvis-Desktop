@@ -42,7 +42,7 @@ def main() -> int:
     a.add_argument("--model", required=True)
     a.add_argument("--key-env", default="")
     args = a.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace", line_buffering=True)
     home = config.home_dir()
     cfg = config.Config(home, (config.Provider("check", args.url, args.model, args.key_env, timeout=180),),
                         env={**config.read_env(home / ".env"), **os.environ})

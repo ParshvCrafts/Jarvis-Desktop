@@ -44,3 +44,11 @@ def test_load_reads_env_file_and_survives_a_notepad_bom(tmp_path, monkeypatch):
 
 def test_no_env_file_is_fine(tmp_path):
     assert read_env(tmp_path / ".env") == {}
+
+
+def test_a_secret_for_an_mcp_server_comes_from_env(tmp_path):
+    raw = {"providers": [{"name": "a", "base_url": "http://x/v1", "model": "m"}],
+           "mcp": {"s": {"command": "c", "env": {"TOKEN": "$MY_TOKEN", "MODE": "fast"}}}}
+    assert parse(raw, tmp_path, {"MY_TOKEN": "abc"}).mcp[0].env == {"TOKEN": "abc", "MODE": "fast"}
+    with pytest.raises(ConfigError, match="MY_TOKEN"):
+        parse(raw, tmp_path, {})

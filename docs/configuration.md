@@ -4,7 +4,8 @@
 [config.example.toml](../config.example.toml) or run `jarvis setup`. Restart the app after a change. A setting that does
 not exist or has the wrong type stops the start with a message naming it.
 
-Keys never go in this file. Put them in `.env` next to it and write the variable's name in `api_key_env`.
+Keys never go in this file. Put them in `.env` next to it and write the variable's name in `api_key_env`. For an MCP server write
+`env = { API_TOKEN = "$MY_TOKEN" }`: a value that starts with `$` is taken from `.env`.
 
 ## `[assistant]`
 
@@ -103,7 +104,7 @@ apply to them.
 | Setting | Default | Meaning |
 |---|---|---|
 | `command`, `args`, `env` | | start a local server |
-| `url` | `""` | or connect to a remote one |
+| `url` | `""` | or connect to a remote one that needs no sign-in |
 | `auto_approve` | `[]` | its tools that may run without asking |
 
 Tools appear as `<name>__<tool>`. Whatever a server returns counts as your private data. So after one MCP result, tools that

@@ -1,4 +1,5 @@
 """The whole app, wired as it is in real life, except the microphone, the hotkeys and a real model."""
+import os
 import time
 
 import pytest
@@ -37,7 +38,8 @@ def test_a_typed_request_goes_through_the_model_the_gate_and_a_tool(model, tmp_p
         app.voice.close()
 
 
-COMBO = "ctrl+alt+shift+f13"                               # not the real stop key: this may run next to the real app
+# not the real stop key, because this may run next to the real app; one per test process, because they run side by side
+COMBO = f"ctrl+alt+shift+f{13 + int(os.environ.get('PYTEST_XDIST_WORKER', 'gw0')[2:]) % 8}"
 
 
 def wait(until, secs=5):
@@ -157,3 +159,8 @@ def test_never_ask_and_disabled_work_for_labels_too(make):
         app = make(tools=tools)
         app.gate.show = lambda card: pytest.fail("asked")
         assert app.control._may_send("Notepad", ["File"], threading.Event()) is sent
+
+
+def test_a_misspelt_tool_name_is_told(make):
+    app = make(tools=ToolsCfg(always_ask=("open_ap", "files__read"), disabled=("browse", "window_labels")))
+    assert app.unknown_tools() == ["open_ap"]
