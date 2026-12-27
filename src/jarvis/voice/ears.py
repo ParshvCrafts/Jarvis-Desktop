@@ -29,6 +29,7 @@ from .audio import (
     loudest_db,
     loudness,
     mic_gain,
+    room_level,
     to_wav,
 )
 
@@ -47,6 +48,7 @@ BARGE_FRAMES = 2
 RING = 25                     # frames of recent audio kept
 PRE_ROLL = 6                  # 0.48 s of it opens the utterance: the wake fires in the middle of the name, so without
                               # it "Hey Jarvis play lofi" in one breath is heard as "lofi"
+ROOM_S, ROOM_EVERY_S = 60.0, 5.0      # the mic gain follows the quiet moments of the last minute
 STALL_S = 3.0                 # no audio for this long (unplugged, sleep, device change): reopen the mic
 ATTEMPT_END = 0.02            # a run of scores ends under this: one attempt, its peak logged
 NEAR_MISS = 0.08              # an attempt peaking this high that did not wake
@@ -104,7 +106,9 @@ class Ears:
         self.last_verdict = ""
         self.attempt = 0.0                                             # peak of the run of scores in progress
         self.attempt_woke = False
-        self.gain = 1.0                                                # set from the room's noise at start
+        self.gain = 1.0                                                # set from the room's noise
+        self.room: deque = deque(maxlen=int(ROOM_S / FRAME_S))         # loudness of the recent idle frames
+        self.room_due = 0
         self.frames: queue.Queue = queue.Queue(maxsize=200)
         self.state = "idle"
         self.deaf_until = 0.0
@@ -187,8 +191,25 @@ class Ears:
                 frames.append(self.frames.get(timeout=0.5))
             except queue.Empty:
                 break
-        self.gain = mic_gain([frame_rms(f) for f in frames])
+        rms = [frame_rms(f) for f in frames]
+        self.gain = mic_gain(rms)
+        self.room.extend(rms)
         log.info("mic gain %.1fx", self.gain)
+
+    def _follow_room(self, frame: np.ndarray) -> None:
+        """A video that played while the app started must not leave you too quiet for the rest of the day."""
+        level = frame_rms(frame)
+        if level == 0:                                                 # muted, or a noise gate: says nothing of the room
+            return
+        self.room.append(level)
+        self.room_due += 1
+        if self.room_due * FRAME_S < ROOM_EVERY_S or len(self.room) * FRAME_S < ROOM_EVERY_S:
+            return
+        self.room_due = 0
+        gain = mic_gain(room_level(self.room))
+        if abs(gain - self.gain) > 0.5:
+            log.info("mic gain %.1fx -> %.1fx (the room changed)", self.gain, gain)
+            self.gain = gain
 
     # --- control (any thread) ------------------------------------------------------------------------------
     def listen(self, why: str = "button") -> None:
@@ -327,6 +348,8 @@ class Ears:
                 log.exception("ears frame failed")
 
     def _frame(self, frame: np.ndarray) -> None:
+        if self.state == "idle" and not self.talking():
+            self._follow_room(frame)
         if self.gain != 1.0:
             frame = np.clip(frame.astype(np.float32) * self.gain, -32768, 32767).astype(np.int16)
         self.ring.append(frame)

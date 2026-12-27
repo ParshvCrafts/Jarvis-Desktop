@@ -49,7 +49,7 @@ def setup(free=6000, fs=False):
 
 
 def test_a_fullscreen_game_short_of_memory_unloads_after_a_minute_and_it_comes_back_after():
-    v, clock, gov, state = setup(free=1200, fs=True)
+    v, clock, gov, state = setup(free=700, fs=True)
     assert run(gov, clock, 55) == []                       # under a minute: wait
     assert run(gov, clock, 10) == ["unload"]
     assert run(gov, clock, 60) == []                       # the game still runs: stay paused
@@ -60,12 +60,12 @@ def test_a_fullscreen_game_short_of_memory_unloads_after_a_minute_and_it_comes_b
 
 
 def test_no_flapping_a_reload_leaves_more_than_the_unload_line():
-    """Reload at 3000 MB free minus 2300 MB of models = 700 MB, under the 800 MB line: unload again."""
-    assert governor.RELOAD_FREE_MB - 2300 > governor.PRESSURE_FREE_MB + 300
+    """Speech recognition (1.2 GB) and Kokoro (0.5 GB) come back into the room that is left."""
+    assert governor.RELOAD_FREE_MB - 1700 > governor.PRESSURE_FREE_MB + 300
 
 
 def test_paused_holds_two_minutes_and_a_failed_reload_waits_before_trying_again():
-    v, clock, gov, state = setup(free=500)
+    v, clock, gov, state = setup(free=300)
     run(gov, clock, 35)
     assert v.phase == "paused"
     state["free"] = 6000
@@ -82,7 +82,7 @@ def test_fullscreen_with_plenty_of_memory_keeps_the_voice():
 
 
 def test_memory_pressure_without_fullscreen_unloads_after_30_s():
-    v, clock, gov, state = setup(free=500)                  # a windowed game or a training run
+    v, clock, gov, state = setup(free=300)                  # a windowed game or a training run
     assert run(gov, clock, 25) == []
     assert run(gov, clock, 10) == ["unload"]
     state["free"] = 2500                                    # some room, not enough to come back
@@ -99,11 +99,11 @@ def test_never_unloads_mid_conversation_and_never_acts_without_nvml():
 
 
 def test_a_short_dip_does_not_count():
-    v, clock, gov, state = setup(free=500)
+    v, clock, gov, state = setup(free=300)
     run(gov, clock, 20)
     state["free"] = 6000                                    # the dip ended: the clock restarts
     run(gov, clock, 5)
-    state["free"] = 500
+    state["free"] = 300
     assert run(gov, clock, 25) == []
 
 
@@ -222,3 +222,17 @@ def test_a_reply_keeps_its_mouth_even_if_the_governor_unloads_mid_reply(monkeypa
     assert v.reply_stream() == "stream" and v.phase == "speaking"
     v.unload()                                             # refused: a reply is playing
     assert v.mouth is not None
+
+
+def test_words_still_being_transcribed_when_you_press_stop_are_dropped(monkeypatch):
+    v, _ = make_voice(monkeypatch)
+    sent, go = [], threading.Event()
+    v.send = sent.append
+    v.ears.woke, v.ears.last, v.ears.deaf = None, [], lambda s: None
+    v.stt = type("Slow", (), {"transcribe": lambda self, a, wake_head=False: go.wait(3) and "open the bank page"})()
+    v._heard(np.zeros(16000, np.float32))
+    v.stop()
+    go.set()
+    for t in [t for t in threading.enumerate() if t.name == "stt"]:
+        t.join(3)
+    assert sent == [] and v.phase == "ready"

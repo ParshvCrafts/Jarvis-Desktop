@@ -34,7 +34,7 @@ MEDIA = [
 
 # "play <words>" plays the top YouTube result. Only plain requests: another service, a game, or a bare "play it" (the
 # media key above) go elsewhere.
-PLAY = re.compile(_LEAD + r"(?:please\s+)?play\s+(?:me\s+)?(?:some\s+)?(?P<q>[^?!]{2,100}?)"
+PLAY = re.compile(_LEAD + r"(?:please\s+)?play[\s,]+(?:me\s+)?(?:some\s+)?(?P<q>[^?!]{2,100}?)"
                   r"(?:\s+on\s+youtube)?(?:\s+(?:on|from)\s+(?:my|the)\s+(?:laptop|computer|pc))?" + _TAIL, re.I)
 NOT_PLAY = re.compile(r"\b(spotify|apple music|netflix|prime|hulu|disney|twitch|soundcloud|pandora|game|games|chess|"
                       r"cards|poker|with|for me later|tomorrow)\b|\bon\s+(my|the)\s+(phone|tv|speaker)", re.I)

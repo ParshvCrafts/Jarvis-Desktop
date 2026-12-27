@@ -41,6 +41,7 @@ class Voice:
         self.models_lock = threading.Lock()                           # unload and reload (GPU governor)
         self.room_now: Callable[[], bool] = lambda: True              # set by the governor: memory to reload now?
         self.uses_gpu = False
+        self.stops = 0
 
     def _set(self, phase: str) -> None:
         self.phase = phase
@@ -157,6 +158,7 @@ class Voice:
         self.ears.listen("push-to-talk")
 
     def stop(self) -> None:
+        self.stops += 1                                               # words still being transcribed are dropped
         if self.ready and (m := self.mouth) is not None:
             m.stop()
             self.ears.cancel()
@@ -252,7 +254,7 @@ class Voice:
         self._set("transcribing")
         wake_head = self.by_wake                                      # this turn's, before a new wake changes it
         woke, self.ears.woke = self.ears.woke, None
-        frames = self.ears.last
+        frames, stops = self.ears.last, self.stops
 
         def run():
             try:
@@ -262,6 +264,8 @@ class Voice:
                 text = ""
             log.info("transcribed %.1fs of audio in %.2fs: %d characters", len(audio) / RATE,
                      time.time() - self.heard_at, len(text))
+            if stops != self.stops:
+                return
             if not text:
                 self.ears.false_wake(woke, frames)
                 mouth.chime("error")

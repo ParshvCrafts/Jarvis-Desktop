@@ -19,6 +19,7 @@ VOICE_TEXT = {"listening": "listening", "transcribing": "hearing you", "waiting"
 def start_logging(home) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", handlers=[
         RotatingFileHandler(home / "app.log", maxBytes=2_000_000, backupCount=3, encoding="utf-8")])
+    logging.getLogger("faster_whisper").setLevel(logging.WARNING)      # a line for every call
     logging.getLogger("httpx").setLevel(logging.WARNING)     # it logs whole URLs, search words included
     crash_log = open(home / "crash.log", "a", encoding="utf-8")   # noqa: SIM115  open for the life of the process
     crash_log.write(f"--- start {time.strftime('%Y-%m-%d %H:%M:%S')}\n")

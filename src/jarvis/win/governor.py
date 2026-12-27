@@ -1,4 +1,4 @@
-"""GPU governor. Speech recognition and Kokoro hold about 2.2 GB of video memory. When a game or a training run needs it,
+"""GPU governor. Speech recognition and Kokoro hold about 1.7 GB of video memory. When a game or a training run needs it,
 the voice models step aside; when the GPU is free again they come back (about 4 s). The wake word runs on the CPU and
 stays loaded, muted while paused; typing always works.
 
@@ -13,11 +13,12 @@ from collections.abc import Callable
 log = logging.getLogger("desk.governor")
 TICK_S = 5.0
 FULLSCREEN_S = 60.0          # a fullscreen app this long ...
-FULLSCREEN_FREE_MB = 1500    # ... with this little VRAM free: unload
-PRESSURE_FREE_MB = 800       # anything (a windowed game, a training run) leaving this little free ...
+FULLSCREEN_FREE_MB = 900     # ... with this little VRAM free: unload
+PRESSURE_FREE_MB = 400       # anything (a windowed game, a training run) leaving this little free ...
 PRESSURE_S = 30.0            # ... this long: unload
-RELOAD_FREE_MB = 3600        # back when this much is free: the models take ~2.3 GB and must leave more than
-                             # PRESSURE_FREE_MB, or the next tick unloads them again
+MODELS_MB = 1750
+RELOAD_FREE_MB = 2700        # back when this much is free: the models must leave clearly more than PRESSURE_FREE_MB,
+                             # or the next tick unloads them again
 RELOAD_S = 20.0              # ... this long, with no fullscreen app
 HOLD_S = 120.0               # paused at least this long, and this long between reload tries
 
@@ -61,7 +62,7 @@ class Governor:
     def room_now(self) -> bool:
         """Push-to-talk while paused: enough VRAM free to reload at once?"""
         g = self.gpu()
-        return g is not None and g["free_mb"] >= RELOAD_FREE_MB - 300
+        return g is not None and g["free_mb"] >= MODELS_MB + PRESSURE_FREE_MB
 
     def start(self) -> None:
         def loop():

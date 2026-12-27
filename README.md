@@ -93,8 +93,9 @@ something else, change its name and wake word in the settings ([docs/configurati
 Version 0.1, a young project. What has been checked, on one laptop (Core i9-14900HX, Windows 11):
 
 - The test suite passes, including real browser runs against a local test site.
-- `scripts/voice_check.py` plays synthetic voices through the real wake word and speech recognition: 14 of 15 commands
-  came out exact, and its own voice woke it 0 times in 3, with whisper `base.en` on the CPU. That is a regression check
+- `scripts/voice_check.py` plays synthetic voices through the real wake word and speech recognition: 13 or 14 of
+  15 commands come out exact (the miss is always "lofi"), and its own voice woke it 0 times in 3, with whisper `base.en`
+  on the CPU. That is a regression check
   with clean audio, not a measure of a noisy room.
 - On the CPU, voice was ready about 6 seconds after the start, and Kokoro took about 0.3 s per second of speech.
 - Live turns with tools ran against Groq (`gpt-oss-120b`).

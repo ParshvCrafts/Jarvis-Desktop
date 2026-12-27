@@ -150,3 +150,13 @@ def test_a_wake_word_failure_leaves_voice_off_and_says_why(monkeypatch, tmp_path
                     wake_enabled=lambda: True)
     v.load()
     assert off.wait(3) and "MME error 1" in v.why_off
+
+
+def test_a_number_is_an_answer_not_filler():
+    assert clean_transcript("13.", "jarvis") == "13."
+
+
+def test_play_and_the_title_heard_as_one_word():
+    assert clean_transcript("Playlofi beats", "jarvis") == "play lofi beats"
+    for whole in ("Playlist please", "playing chess", "Playstation news"):
+        assert clean_transcript(whole, "jarvis") == whole

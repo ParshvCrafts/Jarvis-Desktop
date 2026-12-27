@@ -100,6 +100,20 @@ def is_name(word: str, name: str) -> bool:
     return r >= 0.75 or (r >= 0.7 and (w[0] == n[0] or {w[0], n[0]} == {"j", "g"}))
 
 
+CALLS = LEAD_INS | {"hello", "so", "yo", "well", "now", "oh", "um", "uh", "alright", "please", "yes", "no"}
+
+
+def calls_name(text: str, name: str) -> bool:
+    """Is somebody calling, not only naming? "Hey Jarvis", "Jarvis" and "... done. Jarvis, play" are calls; in "having
+    named it Jarvis" an ordinary word runs straight into the name."""
+    before = ""
+    for m in re.finditer(r"[^\W\d_']+|[,.!?;:]", text):
+        if is_name(m[0], name) and (not before[:1].isalpha() or before.lower() in CALLS):
+            return True
+        before = m[0]
+    return False
+
+
 def cut_wake_head(words: list[tuple[float, str]], name: str) -> str:
     """The transcript without the tail of the wake phrase: the first word (after an optional "hey") when it starts
     at the clip's start AND sounds like the name. By sound, not time alone: whisper stamps the first word at 0.00 s
@@ -112,7 +126,13 @@ def cut_wake_head(words: list[tuple[float, str]], name: str) -> str:
     return "".join(w for _, w in words).strip()
 
 
+# whisper joins "play lofi" into "Playlofi". Real words that start with "play" stay whole
+GLUED = re.compile(r"^play(?!(?:s|ed|er|ers|ing|list|lists|ground|back|ful|fully|off|offs|book|room|time|station|wright|"
+                   r"able|mate|pen|house|date)\b)(?=[a-z]{3})", re.I)
+
+
 def clean_transcript(text: str, name: str) -> str:
     """Without the wake phrase, if recognition caught it, and empty for whisper's filler hallucinations."""
     text = re.sub(rf"^\s*(hey|hi|okay|ok)?[\s,]*{re.escape(name)}\b[\s,.!?]*", "", text.strip(), flags=re.I).strip()
-    return "" if re.sub(r"[^a-z ]", "", text.lower()).strip() in HALLUCINATIONS and text.isascii() else text
+    text = GLUED.sub("play ", text)
+    return "" if re.sub(r"[^a-z0-9 ]", "", text.lower()).strip() in HALLUCINATIONS and text.isascii() else text

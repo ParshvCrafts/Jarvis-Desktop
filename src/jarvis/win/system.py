@@ -3,6 +3,8 @@ instead of failing the answer."""
 from __future__ import annotations
 
 import logging
+import subprocess
+import time
 
 log = logging.getLogger("desk.system")
 
@@ -23,23 +25,47 @@ def cpu_ram() -> dict:
             "ram_total_gb": round(m.total / 2**30, 1)}
 
 
-def gpu() -> dict | None:
-    """The first NVIDIA GPU: temperature, memory, load. None when there is no driver/GPU."""
+SMI_EVERY_S = 15.0
+_gpu: dict = {"why": "", "at": -1e9, "last": None}
+
+
+def gpu(clock=time.monotonic) -> dict | None:
+    """The first NVIDIA GPU: temperature, memory, load. None when there is no driver or GPU. After a laptop slept, the
+    driver's library can answer "Unknown Error" until the process ends; a fresh nvidia-smi still reads it."""
     try:
-        import pynvml
-        pynvml.nvmlInit()
-    except Exception as e:  # noqa: BLE001  no NVIDIA driver
-        log.info("gpu reading unavailable: %s", e)
+        out, why = _nvml(), ""
+    except Exception as e:  # noqa: BLE001  no driver, no package, or the driver after a sleep
+        why = str(e) or type(e).__name__
+        if clock() - _gpu["at"] >= SMI_EVERY_S:            # a new process each time: not on every 5 s tick
+            _gpu["at"], _gpu["last"] = clock(), _smi()
+        out = _gpu["last"]
+    if why != _gpu["why"]:                                 # once per change, not on every tick
+        _gpu["why"] = why
+        log.info("gpu reading: %s", f"{why}; {'nvidia-smi answers instead' if out else 'no other way to read it'}"
+                 if why else "works again")
+    return out
+
+
+def _smi() -> dict | None:
+    try:
+        r = subprocess.run(["nvidia-smi", "--query-gpu=temperature.gpu,memory.used,memory.total,memory.free,"
+                            "utilization.gpu", "--format=csv,noheader,nounits"], capture_output=True, text=True,
+                           timeout=10, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        return dict(zip(("temp_c", "used_mb", "total_mb", "free_mb", "load"),
+                        (round(float(x)) for x in r.stdout.splitlines()[0].split(",")), strict=True))
+    except (OSError, ValueError, IndexError, subprocess.SubprocessError):
         return None
+
+
+def _nvml() -> dict:
+    import pynvml
+    pynvml.nvmlInit()
     try:                                                  # init/shutdown pair: NVML counts them
         h = pynvml.nvmlDeviceGetHandleByIndex(0)
         mem = pynvml.nvmlDeviceGetMemoryInfo(h)
         return {"temp_c": pynvml.nvmlDeviceGetTemperature(h, pynvml.NVML_TEMPERATURE_GPU),
                 "used_mb": mem.used // 2**20, "total_mb": mem.total // 2**20,
                 "free_mb": mem.free // 2**20, "load": pynvml.nvmlDeviceGetUtilizationRates(h).gpu}
-    except Exception as e:  # noqa: BLE001
-        log.info("gpu reading failed: %s", e)
-        return None
     finally:
         pynvml.nvmlShutdown()
 

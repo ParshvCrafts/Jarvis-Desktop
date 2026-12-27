@@ -527,3 +527,29 @@ def test_every_portaudio_open_close_play_and_restart_holds_the_audio_lock():
     mouth._wait_played(mouth.gen)
     mouth.stop()
     assert "terminate" in sd.log and sd.unlocked == []
+
+
+def test_calling_the_name_wakes_and_only_mentioning_it_does_not():
+    for yes in ("Hey Jarvis", "Jarvis", "okay, that's done. Jarvis, play lofi", "so jarvis what's up"):
+        assert vtext.calls_name(yes, "jarvis"), yes
+    for no in ("having named it Jarvis", "the Jarvis project", "a harvest"):
+        assert not vtext.calls_name(no, "jarvis"), no
+
+
+def test_the_mic_gain_recovers_when_a_video_was_playing_at_the_start():
+    loud, quiet = np.full(1280, 1000, np.int16), np.full(1280, 15, np.int16)       # -30 and -67 dBFS
+    e, _ = make_ears()
+    e.gain = 1.0
+    for _ in range(100):
+        e._follow_room(loud)
+    assert e.gain == 1.0
+    for _ in range(400):
+        e._follow_room(quiet)
+    assert e.gain > 3
+
+
+def test_a_muted_mic_or_a_noise_gate_does_not_turn_the_gain_up():
+    e, _ = make_ears()
+    for _ in range(400):
+        e._follow_room(np.zeros(1280, np.int16))
+    assert e.gain == 1.0

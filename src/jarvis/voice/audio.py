@@ -61,6 +61,12 @@ def mic_gain(rms: list[float], target_db: float = -55.0, cap: float = 4.0) -> fl
     return float(min(cap, max(1.0, 10 ** ((target_db - floor_db) / 20))))
 
 
+def room_level(rms) -> list[float]:
+    """The quieter quarter: what the room sounds like when nobody speaks and no video plays."""
+    quiet = sorted(rms)
+    return quiet[:max(1, len(quiet) // 4)]
+
+
 def loudness(rms: float) -> float:
     """0..1 for the eye: -52 dBFS (a quiet room) to -16 dBFS (close speech)."""
     return float(min(1.0, max(0.0, (20 * np.log10(rms + 1e-9) + 52) / 36)))

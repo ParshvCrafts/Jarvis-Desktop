@@ -11,7 +11,7 @@ import numpy as np
 from ..config import Config
 from . import models
 from .audio import RATE, to_wav
-from .text import cut_wake_head, is_name
+from .text import calls_name, cut_wake_head, is_name
 
 log = logging.getLogger("desk.voice")
 
@@ -27,7 +27,8 @@ class Whisper:
             model = "large-v3-turbo" if self.on_gpu else "base.en" if language == "en" else "base"
         self.language, self.name = language, name
         self.prompt = ", ".join(x for x in (name.capitalize(), vocabulary.strip()) if x) + "."
-        kw = dict(device="cuda" if self.on_gpu else "cpu", compute_type="float16" if self.on_gpu else "int8",
+        # int8_float16 needs 1.2 GB of video memory where float16 needs 2.2, at the same speed
+        kw = dict(device="cuda" if self.on_gpu else "cpu", compute_type="int8_float16" if self.on_gpu else "int8",
                   download_root=str(folder))
         try:                          # the cached copy first: the online revision check can stall for minutes
             self.model = WhisperModel(model, local_files_only=True, **kw)
@@ -61,6 +62,8 @@ class Whisper:
             text = " ".join(s.text.strip() for s in segs if s.no_speech_prob < 0.6).strip()
         finally:
             self.lock.release()
+        if self.language == "en":                          # the words that may come before a call are English
+            return calls_name(text, self.name), text[:80]
         return any(is_name(w, self.name) for w in re.findall(r"[^\W\d_']+", text.lower())), text[:80]
 
 
